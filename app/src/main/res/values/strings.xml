@@ -1,0 +1,155 @@
+<resources>
+    <string name="app_name">MyIsland</string>
+
+    <!-- Accessibility & Notification Services -->
+    <string name="accessibility_service_description">Digunakan hanya untuk menggambar kapsul dan panel MyIsland di atas area status bar. Tidak membaca isi layar, tidak merekam ketikan, dan tidak mengirim data keluar perangkat.</string>
+    <string name="accessibility_service_label">MyIsland Overlay</string>
+    <string name="notification_listener_label">MyIsland Notifikasi</string>
+    <string name="keep_alive_channel_name">Layanan Latar Belakang</string>
+    <string name="keep_alive_notif_text">Menjaga kapsul MyIsland tetap responsif.</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_preview">Preview</string>
+    <string name="tab_customize">Kustom</string>
+    <string name="tab_settings">Pengaturan</string>
+
+    <!-- Onboarding & Permissions -->
+    <string name="onboarding_badge">IZIN SISTEM • LANGKAH AWAL</string>
+    <string name="onboarding_title">MyIsland</string>
+    <string name="onboarding_subtitle">Aktifkan izin sistem langkah demi langkah agar kapsul notifikasi tampil mulus di atas status bar dan tetap hidup di latar belakang.</string>
+    <string name="onboarding_privacy_note">Privasi terjaga: aksesibilitas hanya menggambar overlay island. Tanpa internet, tanpa analitik, semua data tetap di perangkat.</string>
+    <string name="step_counter_format">Langkah %1$d dari %2$d</string>
+    <string name="status_granted">Aktif</string>
+    <string name="status_not_granted">Belum Aktif</string>
+    <string name="status_optional">Opsional</string>
+    <string name="status_service_bound">Layanan Terhubung</string>
+    <string name="status_service_waiting">Menunggu Binding</string>
+
+    <string name="perm_notif_listener_title">Akses Notifikasi</string>
+    <string name="perm_notif_listener_desc">Menangkap notifikasi aplikasi (chat, panggilan, musik, aktivitas) secara realtime untuk ditampilkan di kapsul. Notifikasi sistem Android dikecualikan otomatis.</string>
+    <string name="perm_notif_listener_btn">Buka Akses Notifikasi</string>
+
+    <string name="perm_accessibility_title">Layanan Aksesibilitas</string>
+    <string name="perm_accessibility_desc">Menggambar kapsul sejajar status bar dan di sekitar kamera tanpa membaca isi layar Anda.</string>
+    <string name="perm_accessibility_btn">Buka Pengaturan Aksesibilitas</string>
+
+    <string name="restricted_settings_title">Pengaturan Terbatas (Android 13+)</string>
+    <string name="restricted_settings_desc">Jika tombol Akses Notifikasi atau Aksesibilitas diblokir karena instalasi APK manual: buka Info Aplikasi &gt; ketuk ikon titik tiga di kanan atas &gt; pilih \"Izinkan pengaturan terbatas\".</string>
+    <string name="restricted_settings_btn">Buka Info Aplikasi</string>
+
+    <string name="perm_post_notif_title">Izin Notifikasi Android 13+</string>
+    <string name="perm_post_notif_desc">Diperlukan agar sistem Android tidak menghentikan layanan pendamping saat menjaga kapsul tetap aktif.</string>
+    <string name="perm_post_notif_btn">Izinkan Notifikasi</string>
+
+    <string name="perm_battery_title">Abaikan Optimasi Baterai</string>
+    <string name="perm_battery_desc">Mencegah sistem mematikan layanan saat layar mati atau setelah membersihkan recent apps.</string>
+    <string name="perm_battery_btn">Atur Baterai Tanpa Batasan</string>
+
+    <string name="perm_overlay_title">Tampil di Atas Aplikasi Lain</string>
+    <string name="perm_overlay_desc">Izin cadangan agar jendela overlay tetap bisa ditampilkan pada ROM tertentu jika lapisan aksesibilitas dibatasi.</string>
+    <string name="perm_overlay_btn">Buka Izin Overlay</string>
+
+    <string name="perm_oem_title">Autostart &amp; Kunci Recent Apps</string>
+    <string name="perm_oem_btn">Buka Pengaturan Latar Belakang</string>
+    <string name="perm_oem_done_btn">Tandai Sudah Diatur</string>
+    <string name="oem_detected_format">Perangkat terdeteksi: %1$s</string>
+
+    <string name="oem_xos_name">Infinix / Transsion (XOS)</string>
+    <string name="oem_xos_guide">1. Buka Phone Master &gt; Pengelolaan Mulai Otomatis (Auto-start) &gt; aktifkan MyIsland.\n2. Info Aplikasi &gt; Baterai &gt; pilih Tanpa Batasan.\n3. Buka Recent Apps, geser ke bawah/ketuk ikon gembok pada MyIsland agar tidak ikut terhapus saat Clear All.</string>
+    <string name="oem_xiaomi_name">Xiaomi / Redmi / POCO (MIUI / HyperOS)</string>
+    <string name="oem_xiaomi_guide">1. Info Aplikasi &gt; Aktifkan Mulai Otomatis (Autostart).\n2. Penghemat Baterai &gt; Tidak ada pembatasan.\n3. Kunci aplikasi di layar Recent Apps.</string>
+    <string name="oem_coloros_name">OPPO / Realme / OnePlus (ColorOS)</string>
+    <string name="oem_coloros_guide">1. Info Aplikasi &gt; Penggunaan baterai &gt; Izinkan aktivitas latar belakang &amp; Izinkan peluncuran otomatis.\n2. Kunci aplikasi di Recent Apps.</string>
+    <string name="oem_vivo_name">Vivo / iQOO (FuntouchOS)</string>
+    <string name="oem_vivo_guide">1. Info Aplikasi &gt; Baterai &gt; Penggunaan daya tinggi di latar belakang.\n2. iManager &gt; Mulai Otomatis &gt; aktifkan MyIsland.</string>
+    <string name="oem_samsung_name">Samsung (One UI)</string>
+    <string name="oem_samsung_guide">1. Info Aplikasi &gt; Baterai &gt; pilih Tidak Dibatasi.\n2. Perawatan Perangkat &gt; Batas penggunaan latar belakang &gt; pastikan MyIsland tidak masuk Daftar Tidur.</string>
+    <string name="oem_generic_name">Android Standar / Pixel</string>
+    <string name="oem_generic_guide">1. Info Aplikasi &gt; Penggunaan baterai aplikasi &gt; pilih Tidak Dibatasi.\n2. Pastikan tidak menggunakan mode penghemat baterai ekstrem saat layanan aktif.</string>
+
+    <string name="action_continue_setup">Masuk ke Aplikasi</string>
+    <string name="action_skip_step">Lewati Langkah Ini</string>
+    <string name="action_prev_step">Sebelumnya</string>
+    <string name="action_next_step">Berikutnya</string>
+    <string name="action_recheck">Periksa Ulang Status</string>
+    <string name="action_open_onboarding">Ulangi Panduan Izin</string>
+
+    <!-- Panel & Media Actions -->
+    <string name="media_play">Putar</string>
+    <string name="media_pause">Jeda</string>
+    <string name="media_previous">Sebelumnya</string>
+    <string name="media_next">Berikutnya</string>
+    <string name="media_output">Pemilih Output</string>
+    <string name="action_reply">Balas</string>
+    <string name="reply_hint">Balas %1$s…</string>
+    <string name="action_send">Kirim</string>
+    <string name="action_mark_read">Tandai dibaca</string>
+    <string name="action_mute">Bisukan</string>
+    <string name="status_muted">Dibisukan</string>
+    <string name="action_close">Tutup</string>
+    <string name="call_mute_mic">Bisukan mik</string>
+    <string name="call_accept">Terima</string>
+    <string name="call_end">Akhiri</string>
+    <string name="mute_target_chat">Percakapan ini</string>
+    <string name="mute_target_app">Seluruh aplikasi</string>
+    <string name="mute_1h">1 jam</string>
+    <string name="mute_today">Hari ini</string>
+    <string name="mute_forever">Selamanya</string>
+
+    <!-- Preview Tab -->
+    <string name="preview_badge">SIMULASI</string>
+    <string name="preview_hint">Ketuk kapsul untuk membuka panelnya</string>
+    <string name="preview_isolated_note">Simulasi hanya berjalan di jendela ini dan tidak pernah dikirim ke overlay asli.</string>
+    <string name="preview_mode_label">Mode</string>
+    <string name="mode_idle">Idle</string>
+    <string name="mode_capsule">Kapsul</string>
+    <string name="mode_expanded">Terbuka</string>
+    <string name="preview_slot_label">Slot Kapsul</string>
+    <string name="slot_left">Kiri</string>
+    <string name="slot_center">Tengah</string>
+    <string name="slot_right">Kanan</string>
+    <string name="preview_fill_slot">Isi Slot</string>
+    <string name="preview_empty">Kosong</string>
+    <string name="preview_quick_combos">Kombinasi Cepat</string>
+    <string name="preview_autoplay">Putar Otomatis</string>
+
+    <!-- Customize Tab -->
+    <string name="customize_title">Kustom</string>
+    <string name="customize_live_label">Preview Langsung</string>
+    <string name="cust_shape_pos">Bentuk &amp; Posisi</string>
+    <string name="cust_animation">Animasi &amp; Fisika</string>
+    <string name="cust_style">Gaya Kapsul &amp; Liquid Glass</string>
+    <string name="cust_slots">Slot &amp; Prioritas</string>
+    <string name="cust_apps">Notifikasi per Aplikasi</string>
+    <string name="cust_music">Musik &amp; Equalizer</string>
+    <string name="cust_idle">Idle Mode</string>
+
+    <!-- Settings Tab -->
+    <string name="dashboard_title">Akses &amp; Izin</string>
+    <string name="dashboard_ready_title">Semua Izin Inti Aktif</string>
+    <string name="dashboard_ready_desc">Layanan notifikasi dan overlay aksesibilitas berjalan aktif di atas status bar.</string>
+    <string name="dashboard_warning_title">Beberapa Izin Belum Aktif</string>
+    <string name="dashboard_warning_desc">Aktifkan semua izin inti agar MyIsland dapat menangkap notifikasi dan menggambar kapsul.</string>
+    <string name="section_core_permissions">Izin Inti</string>
+    <string name="section_resilience_permissions">Ketahanan &amp; Sistem</string>
+    <string name="section_appearance">Tampilan Aplikasi</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="language_label">Bahasa</string>
+    <string name="language_id">Indonesia</string>
+    <string name="language_en">English</string>
+    <string name="intent_unavailable_notice">Halaman pengaturan khusus merek tidak ditemukan; membuka Info Aplikasi.</string>
+
+    <string name="settings_behavior">Perilaku</string>
+    <string name="settings_accessibility">Aksesibilitas</string>
+    <string name="settings_backup">Impor / Ekspor Profil</string>
+    <string name="settings_reset">Atur Ulang Semua Setelan</string>
+    <string name="settings_about">Tentang MyIsland</string>
+    <string name="settings_export_btn">Ekspor Profil (JSON)</string>
+    <string name="settings_import_btn">Impor Profil (JSON)</string>
+    <string name="settings_export_ok">Profil berhasil diekspor.</string>
+    <string name="settings_import_ok">Profil berhasil dimuat.</string>
+    <string name="settings_import_err">File profil tidak valid.</string>
+    <string name="settings_reset_ok">Semua setelan dikembalikan ke awal.</string>
+</resources>

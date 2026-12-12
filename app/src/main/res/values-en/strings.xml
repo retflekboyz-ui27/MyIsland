@@ -1,0 +1,155 @@
+<resources>
+    <string name="app_name">MyIsland</string>
+
+    <!-- Accessibility & Notification Services -->
+    <string name="accessibility_service_description">Used solely to draw the MyIsland capsule and panel above the status bar. Does not read screen content, record keystrokes, or send data off your device.</string>
+    <string name="accessibility_service_label">MyIsland Overlay</string>
+    <string name="notification_listener_label">MyIsland Notifications</string>
+    <string name="keep_alive_channel_name">Background Keep-Alive</string>
+    <string name="keep_alive_notif_text">Keeps the MyIsland capsule responsive.</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_preview">Preview</string>
+    <string name="tab_customize">Customize</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Onboarding & Permissions -->
+    <string name="onboarding_badge">SYSTEM PERMISSIONS • SETUP</string>
+    <string name="onboarding_title">MyIsland</string>
+    <string name="onboarding_subtitle">Enable system permissions step by step so the notification capsule renders smoothly over the status bar and stays alive in the background.</string>
+    <string name="onboarding_privacy_note">Privacy first: accessibility is only used to draw the island overlay. No internet, no analytics, all data stays on-device.</string>
+    <string name="step_counter_format">Step %1$d of %2$d</string>
+    <string name="status_granted">Active</string>
+    <string name="status_not_granted">Not Active</string>
+    <string name="status_optional">Optional</string>
+    <string name="status_service_bound">Service Connected</string>
+    <string name="status_service_waiting">Waiting for Binding</string>
+
+    <string name="perm_notif_listener_title">Notification Access</string>
+    <string name="perm_notif_listener_desc">Captures app notifications (chat, calls, music, activities) in real time for the capsule. Android system notifications are excluded automatically.</string>
+    <string name="perm_notif_listener_btn">Open Notification Access</string>
+
+    <string name="perm_accessibility_title">Accessibility Service</string>
+    <string name="perm_accessibility_desc">Draws the capsule aligned with the status bar and camera cutout without reading your screen content.</string>
+    <string name="perm_accessibility_btn">Open Accessibility Settings</string>
+
+    <string name="restricted_settings_title">Restricted Settings (Android 13+)</string>
+    <string name="restricted_settings_desc">If Notification Access or Accessibility is blocked for manual APK installs: open App Info &gt; tap the three-dot menu at top right &gt; choose \"Allow restricted settings\".</string>
+    <string name="restricted_settings_btn">Open App Info</string>
+
+    <string name="perm_post_notif_title">Android 13+ Notification Permission</string>
+    <string name="perm_post_notif_desc">Required so Android does not stop the companion foreground state while keeping the capsule active.</string>
+    <string name="perm_post_notif_btn">Allow Notifications</string>
+
+    <string name="perm_battery_title">Ignore Battery Optimization</string>
+    <string name="perm_battery_desc">Prevents the system from killing the service when the screen turns off or after clearing recent apps.</string>
+    <string name="perm_battery_btn">Set Unrestricted Battery</string>
+
+    <string name="perm_overlay_title">Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Fallback permission so the overlay window can still appear on certain ROMs if the accessibility layer is restricted.</string>
+    <string name="perm_overlay_btn">Open Overlay Permission</string>
+
+    <string name="perm_oem_title">Autostart &amp; Lock in Recents</string>
+    <string name="perm_oem_btn">Open Background Settings</string>
+    <string name="perm_oem_done_btn">Mark as Configured</string>
+    <string name="oem_detected_format">Detected device: %1$s</string>
+
+    <string name="oem_xos_name">Infinix / Transsion (XOS)</string>
+    <string name="oem_xos_guide">1. Open Phone Master &gt; Auto-start Management &gt; enable MyIsland.\n2. App Info &gt; Battery &gt; choose Unrestricted.\n3. Open Recent Apps and lock MyIsland so Clear All does not close it.</string>
+    <string name="oem_xiaomi_name">Xiaomi / Redmi / POCO (MIUI / HyperOS)</string>
+    <string name="oem_xiaomi_guide">1. App Info &gt; enable Autostart.\n2. Battery Saver &gt; No restrictions.\n3. Lock the app in Recent Apps.</string>
+    <string name="oem_coloros_name">OPPO / Realme / OnePlus (ColorOS)</string>
+    <string name="oem_coloros_guide">1. App Info &gt; Battery usage &gt; Allow background activity &amp; Allow auto-launch.\n2. Lock the app in Recent Apps.</string>
+    <string name="oem_vivo_name">Vivo / iQOO (FuntouchOS)</string>
+    <string name="oem_vivo_guide">1. App Info &gt; Battery &gt; Allow high background power usage.\n2. iManager &gt; Autostart &gt; enable MyIsland.</string>
+    <string name="oem_samsung_name">Samsung (One UI)</string>
+    <string name="oem_samsung_guide">1. App Info &gt; Battery &gt; choose Unrestricted.\n2. Device Care &gt; Background usage limits &gt; ensure MyIsland is not in Sleeping Apps.</string>
+    <string name="oem_generic_name">Stock Android / Pixel</string>
+    <string name="oem_generic_guide">1. App Info &gt; App battery usage &gt; choose Unrestricted.\n2. Avoid extreme battery saver while the overlay service is active.</string>
+
+    <string name="action_continue_setup">Enter App</string>
+    <string name="action_skip_step">Skip This Step</string>
+    <string name="action_prev_step">Previous</string>
+    <string name="action_next_step">Next</string>
+    <string name="action_recheck">Recheck Status</string>
+    <string name="action_open_onboarding">Replay Permission Guide</string>
+
+    <!-- Panel & Media Actions -->
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_next">Next</string>
+    <string name="media_output">Output Switcher</string>
+    <string name="action_reply">Reply</string>
+    <string name="reply_hint">Reply to %1$s…</string>
+    <string name="action_send">Send</string>
+    <string name="action_mark_read">Mark read</string>
+    <string name="action_mute">Mute</string>
+    <string name="status_muted">Muted</string>
+    <string name="action_close">Close</string>
+    <string name="call_mute_mic">Mute mic</string>
+    <string name="call_accept">Accept</string>
+    <string name="call_end">End</string>
+    <string name="mute_target_chat">This chat</string>
+    <string name="mute_target_app">Entire app</string>
+    <string name="mute_1h">1 hour</string>
+    <string name="mute_today">Today</string>
+    <string name="mute_forever">Forever</string>
+
+    <!-- Preview Tab -->
+    <string name="preview_badge">SIMULATION</string>
+    <string name="preview_hint">Tap any capsule to expand its panel</string>
+    <string name="preview_isolated_note">Simulations run strictly inside this screen and never touch the live overlay.</string>
+    <string name="preview_mode_label">Mode</string>
+    <string name="mode_idle">Idle</string>
+    <string name="mode_capsule">Capsule</string>
+    <string name="mode_expanded">Expanded</string>
+    <string name="preview_slot_label">Capsule Slot</string>
+    <string name="slot_left">Left</string>
+    <string name="slot_center">Center</string>
+    <string name="slot_right">Right</string>
+    <string name="preview_fill_slot">Fill Slot</string>
+    <string name="preview_empty">Empty</string>
+    <string name="preview_quick_combos">Quick Combinations</string>
+    <string name="preview_autoplay">Auto-play</string>
+
+    <!-- Customize Tab -->
+    <string name="customize_title">Customize</string>
+    <string name="customize_live_label">Live Preview</string>
+    <string name="cust_shape_pos">Shape &amp; Position</string>
+    <string name="cust_animation">Animation &amp; Physics</string>
+    <string name="cust_style">Capsule &amp; Liquid Glass</string>
+    <string name="cust_slots">Slots &amp; Priority</string>
+    <string name="cust_apps">Per-App Notifications</string>
+    <string name="cust_music">Music &amp; Equalizer</string>
+    <string name="cust_idle">Idle Mode</string>
+
+    <!-- Settings Tab -->
+    <string name="dashboard_title">Access &amp; Permissions</string>
+    <string name="dashboard_ready_title">All Core Permissions Active</string>
+    <string name="dashboard_ready_desc">Notification listener and accessibility overlay are active above the status bar.</string>
+    <string name="dashboard_warning_title">Some Permissions Inactive</string>
+    <string name="dashboard_warning_desc">Enable all core permissions so MyIsland can capture notifications and draw the capsule.</string>
+    <string name="section_core_permissions">Core Permissions</string>
+    <string name="section_resilience_permissions">Resilience &amp; System</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language_label">Language</string>
+    <string name="language_id">Indonesia</string>
+    <string name="language_en">English</string>
+    <string name="intent_unavailable_notice">Brand-specific page unavailable; opening App Info instead.</string>
+
+    <string name="settings_behavior">Behavior</string>
+    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_backup">Import / Export Profile</string>
+    <string name="settings_reset">Reset All Settings</string>
+    <string name="settings_about">About MyIsland</string>
+    <string name="settings_export_btn">Export Profile (JSON)</string>
+    <string name="settings_import_btn">Import Profile (JSON)</string>
+    <string name="settings_export_ok">Profile exported successfully.</string>
+    <string name="settings_import_ok">Profile imported successfully.</string>
+    <string name="settings_import_err">Invalid profile file.</string>
+    <string name="settings_reset_ok">All settings reset to defaults.</string>
+</resources>

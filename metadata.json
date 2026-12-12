@@ -1,0 +1,6 @@
+{
+  "name": "MyIsland",
+  "description": "Dynamic Island notification and live activity overlay with liquid glass panels and full customization",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
