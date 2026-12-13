@@ -167,8 +167,36 @@ class SimulatorViewModel : ViewModel() {
     applyMode(IslandDisplayMode.EXPANDED)
   }
 
+  fun openIdleWidgetFromIsland() {
+    stopAutoPlay()
+    _uiState.update { cur ->
+      cur.copy(
+        slotState = cur.slotState.copy(isIdleWidgetExpanded = !cur.slotState.isIdleWidgetExpanded)
+      )
+    }
+  }
+
+  fun switchNextSlotFromIsland() {
+    stopAutoPlay()
+    _uiState.update { cur ->
+      val occupied =
+        listOf(SlotKey.CENTER, SlotKey.RIGHT, SlotKey.LEFT).filter { idAt(cur, it) != null }
+      if (occupied.size <= 1) return@update cur
+      val idx = occupied.indexOf(cur.selectedSlot)
+      val nextSlot = occupied[(idx + 1) % occupied.size]
+      cur.copy(selectedSlot = nextSlot)
+    }
+    rebuildSlotState()
+  }
+
   fun closeExpandedFromIsland() {
     stopAutoPlay()
+    if (_uiState.value.slotState.isIdleWidgetExpanded) {
+      _uiState.update { cur ->
+        cur.copy(slotState = cur.slotState.copy(isIdleWidgetExpanded = false))
+      }
+      return
+    }
     applyMode(IslandDisplayMode.CAPSULE)
   }
 
@@ -396,20 +424,32 @@ class SimulatorViewModel : ViewModel() {
             isSimulation = true,
           ),
         media =
-          MediaPlaybackState(
-            id = "sim_media",
-            packageName = "sim.music",
-            appName = "Musik",
-            title = "Glow",
-            artist = "Echo",
-            dominantColorArgb = 0xFFFF6A8AL,
-            secondaryColorArgb = 0xFF9B5CFFL,
-            isPlaying = true,
-            positionMs = 80_000L,
-            durationMs = 215_000L,
-            outputDeviceName = "Buds Pro",
-            isSimulation = true,
-          ),
+          run {
+            val sampleLrc =
+              """
+              [01:12.00]City lights are fading in the rain
+              [01:17.50]Neon shadows dancing on the glass
+              [01:20.00]Every echo pulls me back to you
+              [01:26.00]Floating weightless through the midnight blue
+              [01:32.00]Hold the rhythm till the morning comes
+              """.trimIndent()
+            com.example.core.model.MediaPlaybackState(
+              id = "sim_media",
+              packageName = "sim.music",
+              appName = "Musik",
+              title = "Glow",
+              artist = "Echo",
+              dominantColorArgb = 0xFFFF6A8AL,
+              secondaryColorArgb = 0xFF9B5CFFL,
+              isPlaying = true,
+              positionMs = 80_000L,
+              durationMs = 215_000L,
+              outputDeviceName = "Buds Pro",
+              lyricsText = sampleLrc,
+              lyricsLines = com.example.core.model.LyricsParser.parse(sampleLrc),
+              isSimulation = true,
+            )
+          },
       ),
 
       // AKTIVITAS

@@ -25,12 +25,14 @@ class SlotManager {
   private var settings: IslandSettings = IslandSettings()
   private var activeItems: LinkedHashMap<String, IslandNotification> = linkedMapOf()
   private var currentMedia: MediaPlaybackState? = null
+  private var dismissedMediaId: String? = null
   private var history: MutableList<IslandNotification> = mutableListOf()
 
   private var leftKey: String? = null
   private var centerKey: String? = null
   private var rightKey: String? = null
   private var expandedSlot: SlotKey? = null
+  private var isIdleWidgetExpanded: Boolean = false
   private var expandedWasMedia: Boolean = false
 
   fun updateSettings(newSettings: IslandSettings) {
@@ -45,6 +47,7 @@ class SlotManager {
     ) {
       return
     }
+    isIdleWidgetExpanded = false
     activeItems[item.key] = item
     recordHistory(item)
     rebalanceSlots(newItemKey = item.key)
@@ -64,8 +67,14 @@ class SlotManager {
   }
 
   fun onMediaUpdated(media: MediaPlaybackState?) {
-    currentMedia = media
-    if (media == null && expandedWasMedia) {
+    // Re-allow media if track changed or resumed playing after being swiped away
+    if (media != null && media.id != dismissedMediaId) {
+      dismissedMediaId = null
+    } else if (media != null && media.id == dismissedMediaId && media.isPlaying && currentMedia?.isPlaying == false) {
+      dismissedMediaId = null
+    }
+    currentMedia = if (media?.id == dismissedMediaId) null else media
+    if (currentMedia == null && expandedWasMedia) {
       expandedSlot = null
       expandedWasMedia = false
     }
@@ -75,9 +84,54 @@ class SlotManager {
   fun openSlot(slot: SlotKey) {
     val state = _slotState.value
     if (state.itemAt(slot) == null && state.mediaSlotKey != slot) return
+    isIdleWidgetExpanded = false
     expandedSlot = slot
     expandedWasMedia = (state.mediaSlotKey == slot)
     emitState()
+  }
+
+  fun openIdleWidget() {
+    if (_slotState.value.hasAnySlot) return
+    expandedSlot = null
+    expandedWasMedia = false
+    isIdleWidgetExpanded = true
+    emitState()
+  }
+
+  /**
+   * Switches expanded panel to another occupied notification slot (Swipe Right gesture).
+   */
+  fun switchToNextSlot(): Boolean {
+    val state = _slotState.value
+    val occupied = listOf(SlotKey.CENTER, SlotKey.RIGHT, SlotKey.LEFT).filter { state.itemAt(it) != null }
+    if (occupied.size <= 1) return false
+    val currentIdx = expandedSlot?.let { occupied.indexOf(it) } ?: -1
+    val nextSlot = occupied[(currentIdx + 1) % occupied.size]
+    expandedSlot = nextSlot
+    expandedWasMedia = (state.mediaSlotKey == nextSlot)
+    emitState()
+    return true
+  }
+
+  /**
+   * Dismisses the notification in the given slot (Swipe Left gesture) and closes the panel.
+   */
+  fun dismissSlot(slot: SlotKey) {
+    val key = keyAt(slot) ?: return
+    if (key == MEDIA_SYNTHETIC_KEY) {
+      dismissedMediaId = currentMedia?.id
+      currentMedia = null
+      if (leftKey == MEDIA_SYNTHETIC_KEY) leftKey = null
+      if (centerKey == MEDIA_SYNTHETIC_KEY) centerKey = null
+      if (rightKey == MEDIA_SYNTHETIC_KEY) rightKey = null
+      expandedSlot = null
+      expandedWasMedia = false
+      rebalanceSlots()
+    } else {
+      expandedSlot = null
+      expandedWasMedia = false
+      onNotificationRemoved(key)
+    }
   }
 
   /**
@@ -85,6 +139,11 @@ class SlotManager {
    * the newly opened notification moves to CENTER, and what was in CENTER moves to the vacated slot.
    */
   fun closeExpanded() {
+    if (isIdleWidgetExpanded) {
+      isIdleWidgetExpanded = false
+      emitState()
+      return
+    }
     val open = expandedSlot ?: return
     if (open != SlotKey.CENTER) {
       swapSlots(open, SlotKey.CENTER)
@@ -100,6 +159,7 @@ class SlotManager {
     centerKey = null
     rightKey = null
     expandedSlot = null
+    isIdleWidgetExpanded = false
     expandedWasMedia = false
     emitState()
   }
@@ -121,7 +181,6 @@ class SlotManager {
   }
 
   private fun rebalanceSlots(newItemKey: String? = null) {
-    // Clean stale keys
     if (leftKey != null && leftKey != MEDIA_SYNTHETIC_KEY && leftKey !in activeItems) leftKey = null
     if (centerKey != null && centerKey != MEDIA_SYNTHETIC_KEY && centerKey !in activeItems) centerKey = null
     if (rightKey != null && rightKey != MEDIA_SYNTHETIC_KEY && rightKey !in activeItems) rightKey = null
@@ -133,11 +192,6 @@ class SlotManager {
       if (rightKey == MEDIA_SYNTHETIC_KEY) rightKey = null
     }
 
-    // Build candidate pool ordered by PRD priority rules:
-    // 1) Ongoing/incoming calls (or music if musicPriorityOverCalls)
-    // 2) Active media
-    // 3) Priority packages
-    // 4) Arrival order (most recent first if newly posted)
     val candidates = buildList {
       val calls = activeItems.values.filter { it.category == NotificationCategory.CALL }
       val others = activeItems.values.filter { it.category != NotificationCategory.CALL }
@@ -160,7 +214,6 @@ class SlotManager {
       }
     }.distinct()
 
-    // Ensure high-priority item (Call or Media) takes CENTER if available
     val topCenterCandidate =
       candidates.firstOrNull { key ->
         key == MEDIA_SYNTHETIC_KEY || activeItems[key]?.category == NotificationCategory.CALL
@@ -168,7 +221,6 @@ class SlotManager {
 
     if (topCenterCandidate != null && centerKey != topCenterCandidate) {
       val prevCenter = centerKey
-      // Remove topCenterCandidate from side slot if present
       if (leftKey == topCenterCandidate) leftKey = null
       if (rightKey == topCenterCandidate) rightKey = null
       centerKey = topCenterCandidate
@@ -177,7 +229,6 @@ class SlotManager {
       }
     }
 
-    // If a new item just arrived and isn't placed yet, assign it
     if (newItemKey != null && newItemKey in candidates &&
       leftKey != newItemKey && centerKey != newItemKey && rightKey != newItemKey
     ) {
@@ -186,7 +237,6 @@ class SlotManager {
         rightKey == null -> rightKey = newItemKey
         leftKey == null -> leftKey = newItemKey
         else -> {
-          // Replace non-priority side slot
           if (leftKey != MEDIA_SYNTHETIC_KEY && activeItems[leftKey]?.category != NotificationCategory.CALL) {
             leftKey = newItemKey
           } else if (rightKey != MEDIA_SYNTHETIC_KEY && activeItems[rightKey]?.category != NotificationCategory.CALL) {
@@ -196,7 +246,6 @@ class SlotManager {
       }
     }
 
-    // Fill any empty slots from remaining candidates
     val remaining = candidates.filter { it != leftKey && it != centerKey && it != rightKey }
     for (k in remaining) {
       when {
@@ -261,6 +310,7 @@ class SlotManager {
         center = resolve(centerKey),
         right = resolve(rightKey),
         expandedSlot = expandedSlot,
+        isIdleWidgetExpanded = isIdleWidgetExpanded,
         activeMedia = media,
         mediaSlotKey = mediaSlot,
         historyItems = history.toList(),
@@ -279,7 +329,7 @@ class SlotManager {
       val hasRight = state.right != null
       val open = state.expandedSlot
 
-      if (open == null) {
+      if (open == null && !state.isIdleWidgetExpanded) {
         return VisibleCapsuleRow(
           longSlot = SlotKey.CENTER,
           leftRoundSlot = if (hasLeft) SlotKey.LEFT else null,
@@ -287,11 +337,10 @@ class SlotManager {
         )
       }
 
-      if (behavior == ExpandedCapsuleBehavior.HIDE_ALL) {
+      if (behavior == ExpandedCapsuleBehavior.HIDE_ALL || state.isIdleWidgetExpanded) {
         return VisibleCapsuleRow(longSlot = null, leftRoundSlot = null, rightRoundSlot = null)
       }
 
-      // KEEP_ONE_LONG_ONE_ROUND (matches HTML layoutRow(sl, openKey))
       return if (open != SlotKey.CENTER) {
         VisibleCapsuleRow(
           longSlot = if (hasCenter) SlotKey.CENTER else null,

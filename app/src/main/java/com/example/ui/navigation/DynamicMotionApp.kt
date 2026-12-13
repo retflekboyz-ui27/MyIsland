@@ -116,8 +116,10 @@ fun DynamicMotionApp(
           MainTab.CUSTOMIZE ->
             CustomizeTabScreen(
               state = appState,
+              onSelectStyleMode = mainViewModel::applyIslandStyleMode,
               onUpdateSettings = mainViewModel::updateSettings,
-              onSelectMotionPreset = mainViewModel::applyMotionPreset,
+              onSelectCapsulePreset = mainViewModel::applyCapsuleMotionPreset,
+              onSelectPanelPreset = mainViewModel::applyPanelMotionPreset,
               onToggleCategory = mainViewModel::toggleCategoryDisabled,
               onToggleApp = mainViewModel::toggleAppEnabled,
               onTogglePriority = mainViewModel::toggleAppPriority,

@@ -6,6 +6,8 @@ import com.example.core.accessibility.AccessibilitySettingsObserver
 import com.example.core.accessibility.SystemAccessibilityState
 import com.example.core.datastore.MuteRepository
 import com.example.core.datastore.SettingsRepository
+import com.example.core.idle.IdleWidgetManager
+import com.example.core.model.IdleWidgetType
 import com.example.core.model.IslandNotification
 import com.example.core.model.IslandSettings
 import com.example.core.model.IslandSlotState
@@ -68,7 +70,6 @@ class DynamicIslandEngine private constructor(context: Context) {
       }
     }
 
-    // Periodic check for paused media timeout (0s..5m)
     scope.launch {
       while (true) {
         delay(2_000L)
@@ -90,6 +91,7 @@ class DynamicIslandEngine private constructor(context: Context) {
   }
 
   fun onNotificationPosted(sbn: StatusBarNotification) {
+    mediaRepository.inspectMediaNotificationForLyrics(sbn)
     scope.launch {
       val settings = latestSettings
       val parsed =
@@ -118,6 +120,32 @@ class DynamicIslandEngine private constructor(context: Context) {
   fun openSlot(slot: SlotKey) {
     NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
     slotManager.openSlot(slot)
+  }
+
+  fun onIdleWidgetClick() {
+    NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
+    when (latestSettings.idleWidgetType) {
+      IdleWidgetType.TORCH_SHORTCUT -> IdleWidgetManager.toggleTorch(appContext)
+      IdleWidgetType.APP_SHORTCUT -> {
+        if (latestSettings.idleShortcutPackage.isNotBlank()) {
+          IdleWidgetManager.launchShortcutApp(appContext, latestSettings.idleShortcutPackage)
+        } else {
+          slotManager.openIdleWidget()
+        }
+      }
+      else -> slotManager.openIdleWidget()
+    }
+  }
+
+  fun switchToNextSlot() {
+    if (slotManager.switchToNextSlot()) {
+      NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
+    }
+  }
+
+  fun dismissSlot(slot: SlotKey) {
+    NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
+    slotManager.dismissSlot(slot)
   }
 
   fun closeExpanded() {

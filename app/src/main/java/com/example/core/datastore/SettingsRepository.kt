@@ -12,8 +12,14 @@ import com.example.core.model.AppThemeMode
 import com.example.core.model.CapsuleIconMode
 import com.example.core.model.EqualizerStyle
 import com.example.core.model.ExpandedCapsuleBehavior
+import com.example.core.model.IdleMode
+import com.example.core.model.IdleWidgetType
+import com.example.core.model.IslandFontFamily
+import com.example.core.model.IslandFontWeight
 import com.example.core.model.IslandOrientation
 import com.example.core.model.IslandSettings
+import com.example.core.model.IslandStyleMode
+import com.example.core.model.LiquidMorphStyle
 import com.example.core.model.MotionPreset
 import com.example.core.model.MusicColorMode
 import com.example.core.model.MusicCoverShape
@@ -97,8 +103,13 @@ class SettingsRepository(context: Context) {
           put("language", s.language.name)
           put("onboardingCompleted", s.onboardingCompleted)
           put("oemAutostartConfirmed", s.oemAutostartConfirmed)
+          put("islandStyleMode", s.islandStyleMode.name)
 
+          put("idleMode", s.idleMode.name)
           put("idleModeHidden", s.idleModeHidden)
+          put("idleWidgetType", s.idleWidgetType.name)
+          put("idleShortcutPackage", s.idleShortcutPackage)
+
           put("expandedCapsuleBehavior", s.expandedCapsuleBehavior.name)
           put("prioritizeCallsAndMedia", s.prioritizeCallsAndMedia)
           put("musicPriorityOverCalls", s.musicPriorityOverCalls)
@@ -110,6 +121,7 @@ class SettingsRepository(context: Context) {
           put("cutoutWidthDp", s.cutoutWidthDp.toDouble())
 
           put("capsuleHeightDp", s.capsuleHeightDp.toDouble())
+          put("capsuleWidthScale", s.capsuleWidthScale.toDouble())
           put("capsuleGapDp", s.capsuleGapDp.toDouble())
           put("capsuleStatusBarOffsetDp", s.capsuleStatusBarOffsetDp.toDouble())
           put("capsuleCornerRadiusDp", s.capsuleCornerRadiusDp.toDouble())
@@ -118,6 +130,13 @@ class SettingsRepository(context: Context) {
           put("capsuleBorderColorArgb", s.capsuleBorderColorArgb)
           put("capsuleIconMode", s.capsuleIconMode.name)
 
+          put("panelWidthPercent", s.panelWidthPercent)
+          put("panelCornerRadiusDp", s.panelCornerRadiusDp.toDouble())
+          put("panelPaddingDp", s.panelPaddingDp.toDouble())
+          put("panelMinHeightDp", s.panelMinHeightDp.toDouble())
+          put("panelOffsetXDp", s.panelOffsetXDp.toDouble())
+          put("panelOffsetYDp", s.panelOffsetYDp.toDouble())
+          put("panelScale", s.panelScale.toDouble())
           put("panelBlurRadiusDp", s.panelBlurRadiusDp.toDouble())
           put("panelTransparencyPercent", s.panelTransparencyPercent)
           put("panelTintColorArgb", s.panelTintColorArgb)
@@ -129,13 +148,33 @@ class SettingsRepository(context: Context) {
           put("panelShadowEnabled", s.panelShadowEnabled)
           put("panelContrastAutoSolid", s.panelContrastAutoSolid)
 
-          put("motionPreset", s.motionPreset.name)
+          put("islandFontFamily", s.islandFontFamily.name)
+          put("islandFontWeight", s.islandFontWeight.name)
+
           put("animationsEnabled", s.animationsEnabled)
+          put("capsuleMotionPreset", s.capsuleMotionPreset.name)
+          put("capsuleMorphStyle", s.capsuleMorphStyle.name)
+          put("capsuleBouncinessPercent", s.capsuleBouncinessPercent)
+          put("capsuleStiffness", s.capsuleStiffness.toDouble())
+          put("capsuleDurationMs", s.capsuleDurationMs)
+          put("capsuleSquashStretch", s.capsuleSquashStretch.toDouble())
+
+          put("panelMotionPreset", s.panelMotionPreset.name)
+          put("panelMorphStyle", s.panelMorphStyle.name)
+          put("panelBouncinessPercent", s.panelBouncinessPercent)
+          put("panelStiffness", s.panelStiffness.toDouble())
+          put("panelDurationMs", s.panelDurationMs)
+          put("panelSquashStretch", s.panelSquashStretch.toDouble())
+
+          put("liquidViscosityPercent", s.liquidViscosityPercent)
+          put("liquidStretchPercent", s.liquidStretchPercent)
+          put("liquidGooEnabled", s.liquidGooEnabled)
+
+          put("motionPreset", s.motionPreset.name)
           put("bouncinessPercent", s.bouncinessPercent)
           put("stiffness", s.stiffness.toDouble())
           put("durationMs", s.durationMs)
           put("squashStretchIntensity", s.squashStretchIntensity.toDouble())
-          put("liquidGooEnabled", s.liquidGooEnabled)
 
           put("musicEnabled", s.musicEnabled)
           put("musicCoverShape", s.musicCoverShape.name)
@@ -145,6 +184,7 @@ class SettingsRepository(context: Context) {
           put("musicPauseTimeoutSeconds", s.musicPauseTimeoutSeconds)
           put("musicShowPrevNext", s.musicShowPrevNext)
           put("musicShowOutputButton", s.musicShowOutputButton)
+          put("musicShowLyrics", s.musicShowLyrics)
           put("disabledMusicPackages", JSONArray(s.disabledMusicPackages.toList()))
 
           put("panelTimeoutSeconds", s.panelTimeoutSeconds)
@@ -195,12 +235,24 @@ class SettingsRepository(context: Context) {
             }
           } ?: d.disabledCategories
 
+        val resolvedIdleMode =
+          if (o.has("idleMode")) {
+            enumVal("idleMode", d.idleMode, IdleMode::valueOf)
+          } else {
+            IdleMode.HIDDEN
+          }
+
         IslandSettings(
           themeMode = enumVal("themeMode", d.themeMode, AppThemeMode::valueOf),
           language = enumVal("language", d.language, AppLanguage::valueOf),
           onboardingCompleted = o.optBoolean("onboardingCompleted", d.onboardingCompleted),
           oemAutostartConfirmed = o.optBoolean("oemAutostartConfirmed", d.oemAutostartConfirmed),
-          idleModeHidden = o.optBoolean("idleModeHidden", d.idleModeHidden),
+          islandStyleMode = enumVal("islandStyleMode", d.islandStyleMode, IslandStyleMode::valueOf),
+
+          idleMode = resolvedIdleMode,
+          idleWidgetType = enumVal("idleWidgetType", d.idleWidgetType, IdleWidgetType::valueOf),
+          idleShortcutPackage = o.optString("idleShortcutPackage", d.idleShortcutPackage),
+
           expandedCapsuleBehavior =
             enumVal(
               "expandedCapsuleBehavior",
@@ -217,7 +269,9 @@ class SettingsRepository(context: Context) {
           scale = o.optDouble("scale", d.scale.toDouble()).toFloat(),
           orientation = enumVal("orientation", d.orientation, IslandOrientation::valueOf),
           cutoutWidthDp = o.optDouble("cutoutWidthDp", d.cutoutWidthDp.toDouble()).toFloat(),
+
           capsuleHeightDp = o.optDouble("capsuleHeightDp", d.capsuleHeightDp.toDouble()).toFloat(),
+          capsuleWidthScale = o.optDouble("capsuleWidthScale", d.capsuleWidthScale.toDouble()).toFloat(),
           capsuleGapDp = o.optDouble("capsuleGapDp", d.capsuleGapDp.toDouble()).toFloat(),
           capsuleStatusBarOffsetDp =
             o.optDouble("capsuleStatusBarOffsetDp", d.capsuleStatusBarOffsetDp.toDouble()).toFloat(),
@@ -227,6 +281,14 @@ class SettingsRepository(context: Context) {
           capsuleBorderEnabled = o.optBoolean("capsuleBorderEnabled", d.capsuleBorderEnabled),
           capsuleBorderColorArgb = o.optLong("capsuleBorderColorArgb", d.capsuleBorderColorArgb),
           capsuleIconMode = enumVal("capsuleIconMode", d.capsuleIconMode, CapsuleIconMode::valueOf),
+
+          panelWidthPercent = o.optInt("panelWidthPercent", d.panelWidthPercent),
+          panelCornerRadiusDp = o.optDouble("panelCornerRadiusDp", d.panelCornerRadiusDp.toDouble()).toFloat(),
+          panelPaddingDp = o.optDouble("panelPaddingDp", d.panelPaddingDp.toDouble()).toFloat(),
+          panelMinHeightDp = o.optDouble("panelMinHeightDp", d.panelMinHeightDp.toDouble()).toFloat(),
+          panelOffsetXDp = o.optDouble("panelOffsetXDp", d.panelOffsetXDp.toDouble()).toFloat(),
+          panelOffsetYDp = o.optDouble("panelOffsetYDp", d.panelOffsetYDp.toDouble()).toFloat(),
+          panelScale = o.optDouble("panelScale", d.panelScale.toDouble()).toFloat(),
           panelBlurRadiusDp =
             o.optDouble("panelBlurRadiusDp", d.panelBlurRadiusDp.toDouble()).toFloat(),
           panelTransparencyPercent =
@@ -240,14 +302,36 @@ class SettingsRepository(context: Context) {
           panelBorderEnabled = o.optBoolean("panelBorderEnabled", d.panelBorderEnabled),
           panelShadowEnabled = o.optBoolean("panelShadowEnabled", d.panelShadowEnabled),
           panelContrastAutoSolid = o.optBoolean("panelContrastAutoSolid", d.panelContrastAutoSolid),
-          motionPreset = enumVal("motionPreset", d.motionPreset, MotionPreset::valueOf),
+
+          islandFontFamily = enumVal("islandFontFamily", d.islandFontFamily, IslandFontFamily::valueOf),
+          islandFontWeight = enumVal("islandFontWeight", d.islandFontWeight, IslandFontWeight::valueOf),
+
           animationsEnabled = o.optBoolean("animationsEnabled", d.animationsEnabled),
+          capsuleMotionPreset = enumVal("capsuleMotionPreset", d.capsuleMotionPreset, MotionPreset::valueOf),
+          capsuleMorphStyle = enumVal("capsuleMorphStyle", d.capsuleMorphStyle, LiquidMorphStyle::valueOf),
+          capsuleBouncinessPercent = o.optInt("capsuleBouncinessPercent", d.capsuleBouncinessPercent),
+          capsuleStiffness = o.optDouble("capsuleStiffness", d.capsuleStiffness.toDouble()).toFloat(),
+          capsuleDurationMs = o.optInt("capsuleDurationMs", d.capsuleDurationMs),
+          capsuleSquashStretch = o.optDouble("capsuleSquashStretch", d.capsuleSquashStretch.toDouble()).toFloat(),
+
+          panelMotionPreset = enumVal("panelMotionPreset", d.panelMotionPreset, MotionPreset::valueOf),
+          panelMorphStyle = enumVal("panelMorphStyle", d.panelMorphStyle, LiquidMorphStyle::valueOf),
+          panelBouncinessPercent = o.optInt("panelBouncinessPercent", d.panelBouncinessPercent),
+          panelStiffness = o.optDouble("panelStiffness", d.panelStiffness.toDouble()).toFloat(),
+          panelDurationMs = o.optInt("panelDurationMs", d.panelDurationMs),
+          panelSquashStretch = o.optDouble("panelSquashStretch", d.panelSquashStretch.toDouble()).toFloat(),
+
+          liquidViscosityPercent = o.optInt("liquidViscosityPercent", d.liquidViscosityPercent),
+          liquidStretchPercent = o.optInt("liquidStretchPercent", d.liquidStretchPercent),
+          liquidGooEnabled = o.optBoolean("liquidGooEnabled", d.liquidGooEnabled),
+
+          motionPreset = enumVal("motionPreset", d.motionPreset, MotionPreset::valueOf),
           bouncinessPercent = o.optInt("bouncinessPercent", d.bouncinessPercent),
           stiffness = o.optDouble("stiffness", d.stiffness.toDouble()).toFloat(),
           durationMs = o.optInt("durationMs", d.durationMs),
           squashStretchIntensity =
             o.optDouble("squashStretchIntensity", d.squashStretchIntensity.toDouble()).toFloat(),
-          liquidGooEnabled = o.optBoolean("liquidGooEnabled", d.liquidGooEnabled),
+
           musicEnabled = o.optBoolean("musicEnabled", d.musicEnabled),
           musicCoverShape = enumVal("musicCoverShape", d.musicCoverShape, MusicCoverShape::valueOf),
           musicEqualizerStyle =
@@ -258,7 +342,9 @@ class SettingsRepository(context: Context) {
             o.optInt("musicPauseTimeoutSeconds", d.musicPauseTimeoutSeconds),
           musicShowPrevNext = o.optBoolean("musicShowPrevNext", d.musicShowPrevNext),
           musicShowOutputButton = o.optBoolean("musicShowOutputButton", d.musicShowOutputButton),
+          musicShowLyrics = o.optBoolean("musicShowLyrics", d.musicShowLyrics),
           disabledMusicPackages = strSet("disabledMusicPackages", d.disabledMusicPackages),
+
           panelTimeoutSeconds = o.optInt("panelTimeoutSeconds", d.panelTimeoutSeconds),
           hapticsEnabled = o.optBoolean("hapticsEnabled", d.hapticsEnabled),
           hideInFullscreenGames = o.optBoolean("hideInFullscreenGames", d.hideInFullscreenGames),

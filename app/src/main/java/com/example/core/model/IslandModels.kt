@@ -59,6 +59,7 @@ data class IslandSlotState(
   val center: IslandNotification? = null,
   val right: IslandNotification? = null,
   val expandedSlot: SlotKey? = null,
+  val isIdleWidgetExpanded: Boolean = false,
   val activeMedia: MediaPlaybackState? = null,
   val mediaSlotKey: SlotKey? = null,
   val historyItems: List<IslandNotification> = emptyList(),

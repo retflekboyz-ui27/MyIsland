@@ -142,6 +142,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch { settingsRepository.update(transform) }
   }
 
+  fun applyIslandStyleMode(mode: com.example.core.model.IslandStyleMode) {
+    updateSettings { IslandSettings.applyStyleMode(it, mode) }
+  }
+
+  fun applyCapsuleMotionPreset(preset: MotionPreset) {
+    updateSettings {
+      it.copy(
+        capsuleMotionPreset = preset,
+        animationsEnabled = true,
+        capsuleBouncinessPercent = preset.defaultBounciness,
+        capsuleStiffness = preset.defaultStiffness,
+        capsuleDurationMs = preset.defaultDurationMs,
+        capsuleSquashStretch = preset.defaultSquashStretch,
+      )
+    }
+  }
+
+  fun applyPanelMotionPreset(preset: MotionPreset) {
+    updateSettings {
+      it.copy(
+        panelMotionPreset = preset,
+        animationsEnabled = true,
+        panelBouncinessPercent = preset.defaultBounciness,
+        panelStiffness = preset.defaultStiffness,
+        panelDurationMs = preset.defaultDurationMs,
+        panelSquashStretch = preset.defaultSquashStretch,
+      )
+    }
+  }
+
   fun applyMotionPreset(preset: MotionPreset) {
     updateSettings {
       it.copy(
@@ -151,6 +181,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         stiffness = preset.defaultStiffness,
         durationMs = preset.defaultDurationMs,
         squashStretchIntensity = preset.defaultSquashStretch,
+        capsuleMotionPreset = preset,
+        capsuleBouncinessPercent = preset.defaultBounciness,
+        capsuleStiffness = preset.defaultStiffness,
+        capsuleDurationMs = preset.defaultDurationMs,
+        capsuleSquashStretch = preset.defaultSquashStretch,
+        panelMotionPreset = preset,
+        panelBouncinessPercent = preset.defaultBounciness,
+        panelStiffness = preset.defaultStiffness,
+        panelDurationMs = preset.defaultDurationMs,
+        panelSquashStretch = preset.defaultSquashStretch,
       )
     }
   }

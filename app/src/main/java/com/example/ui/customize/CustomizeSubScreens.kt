@@ -7,36 +7,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.BorderStyle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Opacity
-import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -51,119 +36,233 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.core.model.CapsuleIconMode
-import com.example.core.model.EqualizerStyle
-import com.example.core.model.ExpandedCapsuleBehavior
+import com.example.core.model.IslandFontFamily
+import com.example.core.model.IslandFontWeight
 import com.example.core.model.IslandOrientation
 import com.example.core.model.IslandSettings
+import com.example.core.model.LiquidMorphStyle
 import com.example.core.model.MotionPreset
-import com.example.core.model.MusicColorMode
-import com.example.core.model.MusicCoverShape
-import com.example.core.model.NotificationCategory
 import com.example.ui.components.GroupDivider
 import com.example.ui.components.GroupedSettingsCard
 import com.example.ui.components.SettingChipSelectorRow
 import com.example.ui.components.SettingSliderRow
 import com.example.ui.components.SettingToggleRow
 import com.example.ui.components.SettingsSectionHeader
-import com.example.ui.navigation.InstalledAppEntry
 import kotlin.math.roundToInt
+
+enum class TargetLayer {
+  CAPSULE,
+  PANEL,
+}
+
+@Composable
+fun LayerSwitcherBar(
+  selected: TargetLayer,
+  onSelect: (TargetLayer) -> Unit,
+) {
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(16.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .padding(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    listOf(TargetLayer.CAPSULE to "Kapsul", TargetLayer.PANEL to "Panel").forEach { (layer, label) ->
+      val active = selected == layer
+      Surface(
+        onClick = { onSelect(layer) },
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+        shadowElevation = if (active) 2.dp else 0.dp,
+        modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
+      ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+          Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color =
+              if (active) MaterialTheme.colorScheme.onSurface
+              else MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
 
 @Composable
 fun ShapePositionEditor(
   settings: IslandSettings,
   onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Ukuran & Bentuk Kapsul")
-    GroupedSettingsCard {
-      SettingSliderRow(
-        title = "Tinggi kapsul",
-        valueText = "${settings.capsuleHeightDp.roundToInt()} dp",
-        value = settings.capsuleHeightDp,
-        valueRange = 28f..46f,
-        onValueChange = { v -> onUpdate { it.copy(capsuleHeightDp = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Jarak antar kapsul",
-        valueText = "${settings.capsuleGapDp.roundToInt()} dp",
-        value = settings.capsuleGapDp,
-        valueRange = 2f..18f,
-        onValueChange = { v -> onUpdate { it.copy(capsuleGapDp = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Jarak ke status bar",
-        valueText = "${settings.capsuleStatusBarOffsetDp.roundToInt()} dp",
-        value = settings.capsuleStatusBarOffsetDp,
-        valueRange = -6f..18f,
-        onValueChange = { v -> onUpdate { it.copy(capsuleStatusBarOffsetDp = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Radius sudut",
-        valueText = "${settings.capsuleCornerRadiusDp.roundToInt()} dp",
-        value = settings.capsuleCornerRadiusDp,
-        valueRange = 8f..28f,
-        onValueChange = { v -> onUpdate { it.copy(capsuleCornerRadiusDp = v) } },
-      )
-    }
+  var target by remember { mutableStateOf(TargetLayer.CAPSULE) }
 
-    SettingsSectionHeader("Posisi & Kamera")
-    GroupedSettingsCard {
-      SettingSliderRow(
-        title = "Offset Horizontal (X)",
-        valueText = "${settings.offsetXDp.roundToInt()} dp",
-        value = settings.offsetXDp,
-        valueRange = -48f..48f,
-        onValueChange = { v -> onUpdate { it.copy(offsetXDp = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Offset Vertikal (Y)",
-        valueText = "${settings.offsetYDp.roundToInt()} dp",
-        value = settings.offsetYDp,
-        valueRange = -14f..36f,
-        onValueChange = { v -> onUpdate { it.copy(offsetYDp = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Skala keseluruhan",
-        valueText = "${(settings.scale * 100).roundToInt()}%",
-        value = settings.scale,
-        valueRange = 0.75f..1.3f,
-        onValueChange = { v -> onUpdate { it.copy(scale = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Lebar ruang kamera",
-        valueText = "${settings.cutoutWidthDp.roundToInt()} dp",
-        value = settings.cutoutWidthDp,
-        valueRange = 18f..64f,
-        onValueChange = { v -> onUpdate { it.copy(cutoutWidthDp = v) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Orientasi",
-        options =
-          listOf(
-            IslandOrientation.FOLLOW_CUTOUT to "Ikuti Cutout",
-            IslandOrientation.PORTRAIT_TOP to "Atas Potret",
-          ),
-        selected = settings.orientation,
-        onSelect = { o -> onUpdate { it.copy(orientation = o) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Ikon di kapsul",
-        options =
-          listOf(
-            CapsuleIconMode.APP_ICON to "Ikon Aplikasi",
-            CapsuleIconMode.CATEGORY_ICON to "Ikon Jenis",
-          ),
-        selected = settings.capsuleIconMode,
-        onSelect = { m -> onUpdate { it.copy(capsuleIconMode = m) } },
-      )
+  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LayerSwitcherBar(selected = target, onSelect = { target = it })
+
+    if (target == TargetLayer.CAPSULE) {
+      SettingsSectionHeader("Ukuran & Bentuk Kapsul")
+      GroupedSettingsCard {
+        SettingSliderRow(
+          title = "Tinggi kapsul",
+          valueText = "${settings.capsuleHeightDp.roundToInt()} dp",
+          value = settings.capsuleHeightDp,
+          valueRange = 28f..48f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleHeightDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Lebar sayap kapsul",
+          valueText = "${(settings.capsuleWidthScale * 100).roundToInt()}%",
+          value = settings.capsuleWidthScale,
+          valueRange = 0.8f..1.4f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleWidthScale = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Jarak antar kapsul",
+          valueText = "${settings.capsuleGapDp.roundToInt()} dp",
+          value = settings.capsuleGapDp,
+          valueRange = 2f..18f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleGapDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Radius sudut kapsul",
+          valueText = "${settings.capsuleCornerRadiusDp.roundToInt()} dp",
+          value = settings.capsuleCornerRadiusDp,
+          valueRange = 8f..99f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleCornerRadiusDp = v) } },
+        )
+      }
+
+      SettingsSectionHeader("Posisi Kapsul & Kamera")
+      GroupedSettingsCard {
+        SettingSliderRow(
+          title = "Posisi Horizontal Kapsul (X)",
+          valueText = "${settings.offsetXDp.roundToInt()} dp",
+          value = settings.offsetXDp,
+          valueRange = -48f..48f,
+          onValueChange = { v -> onUpdate { it.copy(offsetXDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Posisi Vertikal Kapsul (Y)",
+          valueText = "${settings.offsetYDp.roundToInt()} dp",
+          value = settings.offsetYDp,
+          valueRange = -14f..36f,
+          onValueChange = { v -> onUpdate { it.copy(offsetYDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Jarak ke status bar",
+          valueText = "${settings.capsuleStatusBarOffsetDp.roundToInt()} dp",
+          value = settings.capsuleStatusBarOffsetDp,
+          valueRange = -6f..18f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleStatusBarOffsetDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Skala kapsul",
+          valueText = "${(settings.scale * 100).roundToInt()}%",
+          value = settings.scale,
+          valueRange = 0.75f..1.35f,
+          onValueChange = { v -> onUpdate { it.copy(scale = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Lebar ruang kamera",
+          valueText = "${settings.cutoutWidthDp.roundToInt()} dp",
+          value = settings.cutoutWidthDp,
+          valueRange = 18f..64f,
+          onValueChange = { v -> onUpdate { it.copy(cutoutWidthDp = v) } },
+        )
+        GroupDivider()
+        SettingChipSelectorRow(
+          title = "Orientasi",
+          options =
+            listOf(
+              IslandOrientation.FOLLOW_CUTOUT to "Ikuti Cutout",
+              IslandOrientation.PORTRAIT_TOP to "Atas Potret",
+            ),
+          selected = settings.orientation,
+          onSelect = { o -> onUpdate { it.copy(orientation = o) } },
+        )
+        GroupDivider()
+        SettingChipSelectorRow(
+          title = "Ikon di kapsul",
+          options =
+            listOf(
+              CapsuleIconMode.APP_ICON to "Ikon Aplikasi",
+              CapsuleIconMode.CATEGORY_ICON to "Ikon Jenis",
+            ),
+          selected = settings.capsuleIconMode,
+          onSelect = { m -> onUpdate { it.copy(capsuleIconMode = m) } },
+        )
+      }
+    } else {
+      SettingsSectionHeader("Ukuran & Bentuk Panel")
+      GroupedSettingsCard {
+        SettingSliderRow(
+          title = "Lebar panel terhadap layar",
+          valueText = "${settings.panelWidthPercent}%",
+          value = settings.panelWidthPercent.toFloat(),
+          valueRange = 72f..98f,
+          onValueChange = { v -> onUpdate { it.copy(panelWidthPercent = v.roundToInt()) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Radius sudut panel",
+          valueText = "${settings.panelCornerRadiusDp.roundToInt()} dp",
+          value = settings.panelCornerRadiusDp,
+          valueRange = 16f..46f,
+          onValueChange = { v -> onUpdate { it.copy(panelCornerRadiusDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Padding isi panel",
+          valueText = "${settings.panelPaddingDp.roundToInt()} dp",
+          value = settings.panelPaddingDp,
+          valueRange = 10f..24f,
+          onValueChange = { v -> onUpdate { it.copy(panelPaddingDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Tinggi minimal panel",
+          valueText = if (settings.panelMinHeightDp <= 0f) "Otomatis" else "${settings.panelMinHeightDp.roundToInt()} dp",
+          value = settings.panelMinHeightDp,
+          valueRange = 0f..180f,
+          onValueChange = { v -> onUpdate { it.copy(panelMinHeightDp = v) } },
+        )
+      }
+
+      SettingsSectionHeader("Posisi & Skala Panel")
+      GroupedSettingsCard {
+        SettingSliderRow(
+          title = "Offset Horizontal Panel (X)",
+          valueText = "${settings.panelOffsetXDp.roundToInt()} dp",
+          value = settings.panelOffsetXDp,
+          valueRange = -40f..40f,
+          onValueChange = { v -> onUpdate { it.copy(panelOffsetXDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Jarak Panel dari Kapsul (Y)",
+          valueText = "${settings.panelOffsetYDp.roundToInt()} dp",
+          value = settings.panelOffsetYDp,
+          valueRange = 0f..48f,
+          onValueChange = { v -> onUpdate { it.copy(panelOffsetYDp = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Skala Panel",
+          valueText = "${(settings.panelScale * 100).roundToInt()}%",
+          value = settings.panelScale,
+          valueRange = 0.80f..1.15f,
+          onValueChange = { v -> onUpdate { it.copy(panelScale = v) } },
+        )
+      }
     }
   }
 }
@@ -171,70 +270,185 @@ fun ShapePositionEditor(
 @Composable
 fun AnimationEditor(
   settings: IslandSettings,
-  onSelectPreset: (MotionPreset) -> Unit,
+  onSelectCapsulePreset: (MotionPreset) -> Unit,
+  onSelectPanelPreset: (MotionPreset) -> Unit,
+  onTriggerMorphTest: () -> Unit,
   onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
 ) {
+  var target by remember { mutableStateOf(TargetLayer.CAPSULE) }
+
+  val morphOptions =
+    listOf(
+      LiquidMorphStyle.LIQUID_SQUEEZY to "Liquid Squeezy",
+      LiquidMorphStyle.METABALL_DROP to "Metaball Tetes",
+      LiquidMorphStyle.ELASTIC_POP to "Elastis Kenyal",
+      LiquidMorphStyle.SMOOTH_FLOW to "Aliran Halus",
+      LiquidMorphStyle.NONE to "Mati",
+    )
+
+  val presetOptions =
+    listOf(
+      MotionPreset.BOUNCY to "Memantul",
+      MotionPreset.SMOOTH to "Halus",
+      MotionPreset.FAST to "Cepat",
+      MotionPreset.MINIMAL to "Minimal",
+    )
+
   Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Preset & Fisika")
     GroupedSettingsCard {
       SettingToggleRow(
         icon = Icons.Rounded.Animation,
-        title = "Aktifkan animasi pegas",
+        title = "Aktifkan semua animasi",
         checked = settings.animationsEnabled,
         onCheckedChange = { on -> onUpdate { it.copy(animationsEnabled = on) } },
       )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Preset gerakan",
-        options =
-          listOf(
-            MotionPreset.BOUNCY to "Memantul",
-            MotionPreset.SMOOTH to "Halus",
-            MotionPreset.FAST to "Cepat",
-            MotionPreset.MINIMAL to "Minimal",
-          ),
-        selected = settings.motionPreset,
-        onSelect = onSelectPreset,
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Kekenyalan",
-        valueText = "${settings.bouncinessPercent}%",
-        value = settings.bouncinessPercent.toFloat(),
-        valueRange = 0f..100f,
-        onValueChange = { v -> onUpdate { it.copy(bouncinessPercent = v.roundToInt()) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Kekakuan pegas",
-        valueText = "${settings.stiffness.roundToInt()}",
-        value = settings.stiffness,
-        valueRange = 140f..650f,
-        onValueChange = { v -> onUpdate { it.copy(stiffness = v) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Durasi transisi",
-        valueText = "${settings.durationMs} ms",
-        value = settings.durationMs.toFloat(),
-        valueRange = 120f..600f,
-        onValueChange = { v -> onUpdate { it.copy(durationMs = v.roundToInt()) } },
-      )
-      GroupDivider()
-      SettingSliderRow(
-        title = "Gepeng-melar (squash-stretch)",
-        valueText = "${(settings.squashStretchIntensity * 100).roundToInt()}%",
-        value = settings.squashStretchIntensity,
-        valueRange = 0f..1.2f,
-        onValueChange = { v -> onUpdate { it.copy(squashStretchIntensity = v) } },
-      )
-      GroupDivider()
+    }
+
+    Button(
+      onClick = onTriggerMorphTest,
+      modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
+    ) {
+      Text("Uji Animasi Liquid Squeezy Morph Sekarang")
+    }
+
+    LayerSwitcherBar(selected = target, onSelect = { target = it })
+
+    if (target == TargetLayer.CAPSULE) {
+      SettingsSectionHeader("Animasi & Morph Kapsul")
+      GroupedSettingsCard {
+        SettingChipSelectorRow(
+          title = "Gaya morph kapsul",
+          options = morphOptions,
+          selected = settings.capsuleMorphStyle,
+          onSelect = { m ->
+            onUpdate { it.copy(capsuleMorphStyle = m) }
+            onTriggerMorphTest()
+          },
+        )
+        GroupDivider()
+        SettingChipSelectorRow(
+          title = "Preset pegas kapsul",
+          options = presetOptions,
+          selected = settings.capsuleMotionPreset,
+          onSelect = {
+            onSelectCapsulePreset(it)
+            onTriggerMorphTest()
+          },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Kekenyalan kapsul",
+          valueText = "${settings.capsuleBouncinessPercent}%",
+          value = settings.capsuleBouncinessPercent.toFloat(),
+          valueRange = 0f..100f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleBouncinessPercent = v.roundToInt()) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Kekakuan pegas kapsul",
+          valueText = "${settings.capsuleStiffness.roundToInt()}",
+          value = settings.capsuleStiffness,
+          valueRange = 120f..700f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleStiffness = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Durasi animasi kapsul",
+          valueText = "${settings.capsuleDurationMs} ms",
+          value = settings.capsuleDurationMs.toFloat(),
+          valueRange = 100f..650f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleDurationMs = v.roundToInt()) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Squeezy kapsul (gepeng-melar)",
+          valueText = "${(settings.capsuleSquashStretch * 100).roundToInt()}%",
+          value = settings.capsuleSquashStretch,
+          valueRange = 0f..1.5f,
+          onValueChange = { v -> onUpdate { it.copy(capsuleSquashStretch = v) } },
+        )
+      }
+    } else {
+      SettingsSectionHeader("Animasi & Morph Panel")
+      GroupedSettingsCard {
+        SettingChipSelectorRow(
+          title = "Gaya morph panel",
+          options = morphOptions,
+          selected = settings.panelMorphStyle,
+          onSelect = { m ->
+            onUpdate { it.copy(panelMorphStyle = m) }
+            onTriggerMorphTest()
+          },
+        )
+        GroupDivider()
+        SettingChipSelectorRow(
+          title = "Preset pegas panel",
+          options = presetOptions,
+          selected = settings.panelMotionPreset,
+          onSelect = {
+            onSelectPanelPreset(it)
+            onTriggerMorphTest()
+          },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Kekenyalan panel",
+          valueText = "${settings.panelBouncinessPercent}%",
+          value = settings.panelBouncinessPercent.toFloat(),
+          valueRange = 0f..100f,
+          onValueChange = { v -> onUpdate { it.copy(panelBouncinessPercent = v.roundToInt()) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Kekakuan pegas panel",
+          valueText = "${settings.panelStiffness.roundToInt()}",
+          value = settings.panelStiffness,
+          valueRange = 120f..700f,
+          onValueChange = { v -> onUpdate { it.copy(panelStiffness = v) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Durasi animasi panel",
+          valueText = "${settings.panelDurationMs} ms",
+          value = settings.panelDurationMs.toFloat(),
+          valueRange = 100f..700f,
+          onValueChange = { v -> onUpdate { it.copy(panelDurationMs = v.roundToInt()) } },
+        )
+        GroupDivider()
+        SettingSliderRow(
+          title = "Squeezy panel (gepeng-melar)",
+          valueText = "${(settings.panelSquashStretch * 100).roundToInt()}%",
+          value = settings.panelSquashStretch,
+          valueRange = 0f..1.5f,
+          onValueChange = { v -> onUpdate { it.copy(panelSquashStretch = v) } },
+        )
+      }
+    }
+
+    SettingsSectionHeader("Fisika Cairan (Liquid Squeezy & Metaball)")
+    GroupedSettingsCard {
       SettingToggleRow(
         icon = Icons.Rounded.WaterDrop,
-        title = "Efek cair saat bentuk berubah",
-        subtitle = "Saat diam, kapsul digambar tajam tanpa efek tambahan",
+        title = "Jembatan cairan metaball (kapsul ↔ panel)",
+        subtitle = "Menampilkan tarikan tetesan cair saat panel keluar atau masuk",
         checked = settings.liquidGooEnabled,
         onCheckedChange = { on -> onUpdate { it.copy(liquidGooEnabled = on) } },
+      )
+      GroupDivider()
+      SettingSliderRow(
+        title = "Kekentalan cairan (viscosity)",
+        valueText = "${settings.liquidViscosityPercent}%",
+        value = settings.liquidViscosityPercent.toFloat(),
+        valueRange = 0f..100f,
+        onValueChange = { v -> onUpdate { it.copy(liquidViscosityPercent = v.roundToInt()) } },
+      )
+      GroupDivider()
+      SettingSliderRow(
+        title = "Tarikan jembatan cairan",
+        valueText = "${settings.liquidStretchPercent}%",
+        value = settings.liquidStretchPercent.toFloat(),
+        valueRange = 0f..100f,
+        onValueChange = { v -> onUpdate { it.copy(liquidStretchPercent = v.roundToInt()) } },
       )
     }
   }
@@ -255,12 +469,40 @@ fun VisualStyleEditor(
   val panelTintOptions =
     listOf(
       0xFF1A1A22L to "Kaca Gelap",
+      0xFF050507L to "iOS Pekat",
+      0xFF1C2030L to "OneUI Slate",
       0xFF231F44L to "Indigo Tint",
-      0xFF0E1D28L to "Ocean Tint",
-      0xFF2B2B30L to "Monokrom",
     )
 
   Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    SettingsSectionHeader("Font Dynamic Island (Gaya iPhone)")
+    GroupedSettingsCard {
+      SettingChipSelectorRow(
+        title = "Gaya huruf Island",
+        options =
+          listOf(
+            IslandFontFamily.SF_PRO_STYLE to "iPhone (SF Style)",
+            IslandFontFamily.INTER to "Inter Modern",
+            IslandFontFamily.PLUS_JAKARTA to "Plus Jakarta",
+            IslandFontFamily.MONO to "Mono",
+          ),
+        selected = settings.islandFontFamily,
+        onSelect = { f -> onUpdate { it.copy(islandFontFamily = f) } },
+      )
+      GroupDivider()
+      SettingChipSelectorRow(
+        title = "Ketebalan huruf",
+        options =
+          listOf(
+            IslandFontWeight.MEDIUM to "Medium",
+            IslandFontWeight.BOLD to "Bold (iPhone)",
+            IslandFontWeight.BLACK to "Black",
+          ),
+        selected = settings.islandFontWeight,
+        onSelect = { w -> onUpdate { it.copy(islandFontWeight = w) } },
+      )
+    }
+
     SettingsSectionHeader("Kapsul (Solid — Tanpa Efek Kaca)")
     GroupedSettingsCard {
       ColorPaletteRow(
@@ -346,278 +588,6 @@ fun VisualStyleEditor(
         title = "Mode kontras otomatis ke solid",
         checked = settings.panelContrastAutoSolid,
         onCheckedChange = { on -> onUpdate { it.copy(panelContrastAutoSolid = on) } },
-      )
-    }
-  }
-}
-
-@Composable
-fun SlotsPriorityEditor(
-  settings: IslandSettings,
-  onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Aturan Slot & Panel Terbuka")
-    GroupedSettingsCard {
-      SettingChipSelectorRow(
-        title = "Kapsul saat panel terbuka",
-        options =
-          listOf(
-            ExpandedCapsuleBehavior.HIDE_ALL to "Sembunyikan (bawaan)",
-            ExpandedCapsuleBehavior.KEEP_ONE_LONG_ONE_ROUND to "Sisakan 1 panjang + 1 bulat",
-          ),
-        selected = settings.expandedCapsuleBehavior,
-        onSelect = { b -> onUpdate { it.copy(expandedCapsuleBehavior = b) } },
-      )
-      GroupDivider()
-      SettingToggleRow(
-        icon = Icons.Rounded.PriorityHigh,
-        title = "Prioritaskan panggilan & media ke tengah",
-        checked = settings.prioritizeCallsAndMedia,
-        onCheckedChange = { on -> onUpdate { it.copy(prioritizeCallsAndMedia = on) } },
-      )
-      GroupDivider()
-      SettingToggleRow(
-        icon = Icons.Rounded.MusicNote,
-        title = "Musik prioritas di atas panggilan",
-        checked = settings.musicPriorityOverCalls,
-        onCheckedChange = { on -> onUpdate { it.copy(musicPriorityOverCalls = on) } },
-      )
-    }
-  }
-}
-
-@Composable
-fun PerAppNotificationsEditor(
-  settings: IslandSettings,
-  installedApps: List<InstalledAppEntry>,
-  onToggleCategory: (NotificationCategory, Boolean) -> Unit,
-  onToggleApp: (String, Boolean) -> Unit,
-  onTogglePriority: (String, Boolean) -> Unit,
-  onAddExcludedSystem: (String) -> Unit,
-  onRemoveExcludedSystem: (String) -> Unit,
-) {
-  var customExcludeInput by remember { mutableStateOf("") }
-
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Kategori Notifikasi")
-    GroupedSettingsCard {
-      NotificationCategory.entries.forEachIndexed { idx, cat ->
-        if (idx > 0) GroupDivider()
-        SettingToggleRow(
-          icon = Icons.Rounded.NotificationsActive,
-          title = cat.name.lowercase().replaceFirstChar { it.uppercase() },
-          checked = cat !in settings.disabledCategories,
-          onCheckedChange = { enabled -> onToggleCategory(cat, enabled) },
-        )
-      }
-    }
-
-    SettingsSectionHeader("Pengecualian Sistem (Bawaan Diblokir)")
-    GroupedSettingsCard {
-      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        settings.excludedSystemPackages.forEach { pkg ->
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = pkg,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-            IconButton(
-              onClick = { onRemoveExcludedSystem(pkg) },
-              modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = "Hapus $pkg",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-          }
-        }
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          OutlinedTextField(
-            value = customExcludeInput,
-            onValueChange = { customExcludeInput = it },
-            placeholder = { Text("com.example.pkg") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-          )
-          Button(
-            onClick = {
-              onAddExcludedSystem(customExcludeInput)
-              customExcludeInput = ""
-            },
-            modifier = Modifier.minimumInteractiveComponentSize(),
-          ) {
-            Icon(imageVector = Icons.Rounded.Add, contentDescription = "Tambah")
-          }
-        }
-      }
-    }
-
-    SettingsSectionHeader("Aplikasi Terpasang (${installedApps.size})")
-    GroupedSettingsCard {
-      if (installedApps.isEmpty()) {
-        Text(
-          text = "Memuat daftar aplikasi...",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(16.dp),
-        )
-      } else {
-        installedApps.take(40).forEachIndexed { idx, app ->
-          if (idx > 0) GroupDivider()
-          val enabled = app.packageName !in settings.disabledPackages
-          val prioritized = app.packageName in settings.priorityPackages
-          Row(
-            modifier =
-              Modifier.fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = app.label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              Text(
-                text = app.packageName,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            IconButton(
-              onClick = { onTogglePriority(app.packageName, !prioritized) },
-              modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.Star,
-                contentDescription = "Prioritas ${app.label}",
-                tint =
-                  if (prioritized) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-              )
-            }
-            Switch(
-              checked = enabled,
-              onCheckedChange = { onToggleApp(app.packageName, it) },
-            )
-          }
-        }
-      }
-    }
-  }
-}
-
-@Composable
-fun MusicEditor(
-  settings: IslandSettings,
-  onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Pemutar Musik & Equalizer")
-    GroupedSettingsCard {
-      SettingToggleRow(
-        icon = Icons.Rounded.MusicNote,
-        title = "Aktifkan modul Musik (MediaSession)",
-        checked = settings.musicEnabled,
-        onCheckedChange = { on -> onUpdate { it.copy(musicEnabled = on) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Bentuk cover album",
-        options =
-          listOf(
-            MusicCoverShape.VINYL_DISC to "Piringan",
-            MusicCoverShape.CIRCLE to "Bulat",
-            MusicCoverShape.ROUNDED_SQUARE to "Persegi membulat",
-          ),
-        selected = settings.musicCoverShape,
-        onSelect = { shape -> onUpdate { it.copy(musicCoverShape = shape) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Gaya equalizer",
-        options =
-          listOf(
-            EqualizerStyle.BARS to "Batang",
-            EqualizerStyle.WAVE to "Gelombang",
-            EqualizerStyle.DOTS to "Titik",
-            EqualizerStyle.OFF to "Mati",
-          ),
-        selected = settings.musicEqualizerStyle,
-        onSelect = { eq -> onUpdate { it.copy(musicEqualizerStyle = eq) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Warna musik",
-        options =
-          listOf(
-            MusicColorMode.FROM_COVER to "Dari cover",
-            MusicColorMode.FIXED to "Tetap",
-            MusicColorMode.GRADIENT to "Gradien",
-          ),
-        selected = settings.musicColorMode,
-        onSelect = { cm -> onUpdate { it.copy(musicColorMode = cm) } },
-      )
-      GroupDivider()
-      SettingChipSelectorRow(
-        title = "Hilang otomatis saat dijeda",
-        options =
-          listOf(
-            0 to "0 dtk",
-            15 to "15 dtk",
-            60 to "1 mnt",
-            300 to "5 mnt",
-            -1 to "Tidak pernah",
-          ),
-        selected = settings.musicPauseTimeoutSeconds,
-        onSelect = { sec -> onUpdate { it.copy(musicPauseTimeoutSeconds = sec) } },
-      )
-      GroupDivider()
-      SettingToggleRow(
-        icon = Icons.Rounded.SkipNext,
-        title = "Tampilkan tombol Sebelumnya & Berikutnya",
-        checked = settings.musicShowPrevNext,
-        onCheckedChange = { on -> onUpdate { it.copy(musicShowPrevNext = on) } },
-      )
-      GroupDivider()
-      SettingToggleRow(
-        icon = Icons.Rounded.Speaker,
-        title = "Tampilkan tombol Pemilih Output",
-        checked = settings.musicShowOutputButton,
-        onCheckedChange = { on -> onUpdate { it.copy(musicShowOutputButton = on) } },
-      )
-    }
-  }
-}
-
-@Composable
-fun IdleModeEditor(
-  settings: IslandSettings,
-  onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    SettingsSectionHeader("Idle Mode")
-    GroupedSettingsCard {
-      SettingToggleRow(
-        icon = Icons.Rounded.VisibilityOff,
-        title = "Sembunyikan total saat tidak ada notifikasi",
-        subtitle =
-          if (settings.idleModeHidden) "Aktif: layar bersih ketika kosong"
-          else "Nonaktif: pill kecil tetap tampil di sekitar kamera",
-        checked = settings.idleModeHidden,
-        onCheckedChange = { on -> onUpdate { it.copy(idleModeHidden = on) } },
       )
     }
   }

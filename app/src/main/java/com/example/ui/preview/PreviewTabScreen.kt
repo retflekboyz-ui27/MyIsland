@@ -90,6 +90,8 @@ fun PreviewTabScreen(
       onOpenSlot = viewModel::openSlotFromIsland,
       onCloseExpanded = viewModel::closeExpandedFromIsland,
       onDismissSlot = viewModel::dismissSlot,
+      onSwitchNextSlot = viewModel::switchNextSlotFromIsland,
+      onIdleWidgetClick = viewModel::openIdleWidgetFromIsland,
       onToggleMute = viewModel::toggleMuteForSlot,
       onPlayPauseMedia = viewModel::toggleSimPlayPause,
       onSeekMedia = viewModel::seekSimMedia,
@@ -267,6 +269,8 @@ private fun PhonePreviewFrame(
   onOpenSlot: (SlotKey) -> Unit,
   onCloseExpanded: () -> Unit,
   onDismissSlot: (SlotKey) -> Unit,
+  onSwitchNextSlot: () -> Unit,
+  onIdleWidgetClick: () -> Unit,
   onToggleMute: (SlotKey) -> Unit,
   onPlayPauseMedia: () -> Unit,
   onSeekMedia: (Long) -> Unit,
@@ -279,9 +283,9 @@ private fun PhonePreviewFrame(
   Box(
     modifier =
       modifier
-        .widthIn(max = 376.dp)
+        .widthIn(max = 396.dp)
         .fillMaxWidth()
-        .height(410.dp)
+        .height(430.dp)
         .clip(RoundedCornerShape(46.dp))
         .background(Color(0xFF050505))
         .border(1.5.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(46.dp))
@@ -395,13 +399,16 @@ private fun PhonePreviewFrame(
         settings = settings,
         cutout =
           CutoutMetrics(
-            screenWidthDp = 356f,
+            screenWidthDp = 382f,
             statusBarHeightDp = 34f,
             cutoutWidthDp = settings.cutoutWidthDp,
           ),
         accessibility = accessibility,
         onOpenSlot = onOpenSlot,
         onCloseExpanded = onCloseExpanded,
+        onDismissSlot = onDismissSlot,
+        onSwitchNextSlot = onSwitchNextSlot,
+        onIdleWidgetClick = onIdleWidgetClick,
         onOpenApp = { onCloseExpanded() },
         onSendReply = { _, _ -> onDismissSlot(simState.selectedSlot) },
         onMarkAsRead = { onDismissSlot(simState.selectedSlot) },
@@ -414,7 +421,7 @@ private fun PhonePreviewFrame(
         onOpenOutputSwitcher = {},
         onInputFocusChanged = {},
         topBasePadding = 8.dp,
-        showOutsideScrim = simState.mode == IslandDisplayMode.EXPANDED,
+        showOutsideScrim = simState.mode == IslandDisplayMode.EXPANDED || simState.slotState.isIdleWidgetExpanded,
       )
     }
   }

@@ -379,8 +379,13 @@ fun StickyIslandPreviewCard(
   settings: IslandSettings,
   accessibility: SystemAccessibilityState,
   expandedSlot: SlotKey?,
+  previewIdle: Boolean = false,
+  morphTestNonce: Int = 0,
   onToggleExpand: (SlotKey) -> Unit,
+  onSwitchNextSlot: () -> Unit = {},
   onCloseExpanded: () -> Unit,
+  onTogglePreviewIdle: () -> Unit = {},
+  onTriggerMorphTest: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val sampleLeft =
@@ -395,6 +400,12 @@ fun StickyIslandPreviewCard(
       accentColorArgb = 0xFF25D366L,
       isSimulation = true,
     )
+  val sampleLrc =
+    """
+    [01:17.50]Neon shadows dancing on the glass
+    [01:20.00]Every echo pulls me back to you
+    [01:26.00]Floating weightless through the midnight blue
+    """.trimIndent()
   val sampleCenterMedia =
     MediaPlaybackState(
       id = "prev_media",
@@ -406,6 +417,8 @@ fun StickyIslandPreviewCard(
       isPlaying = true,
       positionMs = 80_000L,
       durationMs = 215_000L,
+      lyricsText = sampleLrc,
+      lyricsLines = com.example.core.model.LyricsParser.parse(sampleLrc),
       isSimulation = true,
     )
   val sampleCenterItem =
@@ -435,16 +448,20 @@ fun StickyIslandPreviewCard(
     )
 
   val previewState =
-    IslandSlotState(
-      left = sampleLeft,
-      center = sampleCenterItem,
-      right = sampleRight,
-      expandedSlot = expandedSlot,
-      activeMedia = sampleCenterMedia,
-      mediaSlotKey = SlotKey.CENTER,
-    )
+    if (previewIdle) {
+      IslandSlotState()
+    } else {
+      IslandSlotState(
+        left = sampleLeft,
+        center = sampleCenterItem,
+        right = sampleRight,
+        expandedSlot = expandedSlot,
+        activeMedia = sampleCenterMedia,
+        mediaSlotKey = SlotKey.CENTER,
+      )
+    }
 
-  val heightDp = if (expandedSlot != null) 256.dp else 72.dp
+  val heightDp = if (expandedSlot != null && !previewIdle) 292.dp else 94.dp
 
   Box(
     modifier =
@@ -467,6 +484,9 @@ fun StickyIslandPreviewCard(
       accessibility = accessibility,
       onOpenSlot = onToggleExpand,
       onCloseExpanded = onCloseExpanded,
+      onDismissSlot = { onCloseExpanded() },
+      onSwitchNextSlot = onSwitchNextSlot,
+      onIdleWidgetClick = onTriggerMorphTest,
       onOpenApp = { onCloseExpanded() },
       onSendReply = { _, _ -> onCloseExpanded() },
       onMarkAsRead = { onCloseExpanded() },
@@ -479,7 +499,38 @@ fun StickyIslandPreviewCard(
       onOpenOutputSwitcher = {},
       onInputFocusChanged = {},
       topBasePadding = 6.dp,
-      showOutsideScrim = expandedSlot != null,
+      showOutsideScrim = expandedSlot != null && !previewIdle,
+      morphTestNonce = morphTestNonce,
     )
+
+    Row(
+      modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Surface(
+        onClick = onTogglePreviewIdle,
+        shape = RoundedCornerShape(99.dp),
+        color = Color.Black.copy(alpha = 0.45f),
+        contentColor = Color.White,
+      ) {
+        Text(
+          text = if (previewIdle) "Preview: Idle" else "Preview: Aktif",
+          style = MaterialTheme.typography.labelSmall,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+      }
+      Surface(
+        onClick = onTriggerMorphTest,
+        shape = RoundedCornerShape(99.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+        contentColor = Color.White,
+      ) {
+        Text(
+          text = "Tes Morph",
+          style = MaterialTheme.typography.labelSmall,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+      }
+    }
   }
 }

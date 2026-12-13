@@ -80,6 +80,7 @@
     <string name="media_previous">Previous</string>
     <string name="media_next">Next</string>
     <string name="media_output">Output Switcher</string>
+    <string name="media_lyrics">Lyrics</string>
     <string name="action_reply">Reply</string>
     <string name="reply_hint">Reply to %1$s…</string>
     <string name="action_send">Send</string>
@@ -116,6 +117,10 @@
     <!-- Customize Tab -->
     <string name="customize_title">Customize</string>
     <string name="customize_live_label">Live Preview</string>
+    <string name="cust_mode_title">Island Style Mode</string>
+    <string name="mode_style_default">Default</string>
+    <string name="mode_style_ios">iOS</string>
+    <string name="mode_style_oneui">One UI</string>
     <string name="cust_shape_pos">Shape &amp; Position</string>
     <string name="cust_animation">Animation &amp; Physics</string>
     <string name="cust_style">Capsule &amp; Liquid Glass</string>

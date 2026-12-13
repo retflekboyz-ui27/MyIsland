@@ -7,12 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -60,6 +59,9 @@ import com.example.core.model.MuteTarget
 import com.example.core.model.NotificationActionSpec
 import com.example.core.model.NotificationCategory
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.resolveIslandFontFamily
+import com.example.ui.theme.resolveIslandFontWeight
+import com.example.ui.theme.resolveIslandLetterSpacing
 import kotlinx.coroutines.delay
 
 @Composable
@@ -82,16 +84,29 @@ fun ExpandedNotificationPanel(
   var micMuted by remember(notification.key) { mutableStateOf(false) }
 
   val textScale = (settings.panelTextScalePercent / 100f).coerceIn(0.8f, 2.0f)
-  val titleWeight = if (settings.forceBoldText) FontWeight.Bold else FontWeight.SemiBold
+  val fontFamily = resolveIslandFontFamily(settings.islandFontFamily)
+  val titleWeight =
+    if (settings.forceBoldText) FontWeight.Black
+    else resolveIslandFontWeight(settings.islandFontWeight)
+  val bodyWeight =
+    if (settings.forceBoldText || titleWeight == FontWeight.Black) FontWeight.Medium
+    else FontWeight.Normal
+  val letterSpacing = resolveIslandLetterSpacing(settings.islandFontFamily, settings.islandFontWeight)
+
   val accent = Color(notification.accentColorArgb)
+  val panelPad = settings.panelPaddingDp.coerceIn(10f, 24f).dp
+  val minHeightMod =
+    if (settings.panelMinHeightDp > 0f) Modifier.heightIn(min = settings.panelMinHeightDp.dp)
+    else Modifier
 
   val panelModifier =
     modifier
       .fillMaxWidth()
+      .then(minHeightMod)
       .liquidGlassPanel(
         settings = settings,
         accessibility = accessibility,
-        cornerRadius = 32.dp,
+        cornerRadius = settings.panelCornerRadiusDp.dp,
       )
       .islandPanelSemantics(
         notification = notification,
@@ -111,7 +126,7 @@ fun ExpandedNotificationPanel(
         onClose = onClose,
       )
       .clickable { onOpenApp(notification) }
-      .padding(horizontal = 18.dp, vertical = 14.dp)
+      .padding(horizontal = panelPad, vertical = (panelPad.value * 0.85f).dp)
 
   when (notification.category) {
     NotificationCategory.CALL -> {
@@ -161,13 +176,14 @@ fun ExpandedNotificationPanel(
             text = notification.title,
             color = Color.White,
             fontSize = (17f * textScale).sp,
+            fontFamily = fontFamily,
             fontWeight = titleWeight,
+            letterSpacing = letterSpacing,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
         }
 
-        // Mute Mic
         IconButton(
           onClick = {
             micMuted = !micMuted
@@ -186,7 +202,6 @@ fun ExpandedNotificationPanel(
           )
         }
 
-        // End / Reject
         IconButton(
           onClick = {
             val action = notification.callRejectAction
@@ -205,7 +220,6 @@ fun ExpandedNotificationPanel(
           )
         }
 
-        // Accept (if incoming)
         if (notification.isIncomingCall && notification.callAcceptAction != null) {
           IconButton(
             onClick = { onExecuteAction(notification, notification.callAcceptAction) },
@@ -243,7 +257,9 @@ fun ExpandedNotificationPanel(
               text = notification.title,
               color = Color.White,
               fontSize = (16.5f * textScale).sp,
+              fontFamily = fontFamily,
               fontWeight = titleWeight,
+              letterSpacing = letterSpacing,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -256,7 +272,8 @@ fun ExpandedNotificationPanel(
                 text = notification.appName,
                 color = accent,
                 fontSize = (12f * textScale).sp,
-                fontWeight = FontWeight.SemiBold,
+                fontFamily = fontFamily,
+                fontWeight = titleWeight,
               )
             }
           }
@@ -275,7 +292,8 @@ fun ExpandedNotificationPanel(
             text = notification.text,
             color = Color.White.copy(alpha = 0.92f),
             fontSize = (14.5f * textScale).sp,
-            fontWeight = if (settings.forceBoldText) FontWeight.Medium else FontWeight.Normal,
+            fontFamily = fontFamily,
+            fontWeight = bodyWeight,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
           )
@@ -301,6 +319,7 @@ fun ExpandedNotificationPanel(
                   text = stringResource(R.string.reply_hint, notification.title),
                   color = Color.White.copy(alpha = 0.5f),
                   fontSize = (14f * textScale).sp,
+                  fontFamily = fontFamily,
                   maxLines = 1,
                 )
               }
@@ -308,7 +327,12 @@ fun ExpandedNotificationPanel(
                 value = replyText,
                 onValueChange = { replyText = it },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = (14f * textScale).sp),
+                textStyle =
+                  TextStyle(
+                    color = Color.White,
+                    fontSize = (14f * textScale).sp,
+                    fontFamily = fontFamily,
+                  ),
                 cursorBrush = SolidColor(Color.White),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions =
@@ -388,7 +412,6 @@ fun ExpandedNotificationPanel(
     }
 
     else -> {
-      // ACTIVITY & INFO
       Column(modifier = panelModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -417,6 +440,7 @@ fun ExpandedNotificationPanel(
                 text = notification.appName,
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = (12f * textScale).sp,
+                fontFamily = fontFamily,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
@@ -425,7 +449,9 @@ fun ExpandedNotificationPanel(
               text = notification.title,
               color = Color.White,
               fontSize = (17f * textScale).sp,
+              fontFamily = fontFamily,
               fontWeight = titleWeight,
+              letterSpacing = letterSpacing,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -435,7 +461,7 @@ fun ExpandedNotificationPanel(
               text = notification.shortValue,
               color = accent,
               fontFamily = JetBrainsMonoFamily,
-              fontWeight = FontWeight.Bold,
+              fontWeight = titleWeight,
               fontSize = (16f * textScale).sp,
             )
           }
@@ -446,6 +472,8 @@ fun ExpandedNotificationPanel(
             text = notification.text,
             color = Color.White.copy(alpha = 0.85f),
             fontSize = (13.5f * textScale).sp,
+            fontFamily = fontFamily,
+            fontWeight = bodyWeight,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,12 +37,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.model.IdleMode
 import com.example.core.model.IslandSettings
+import com.example.core.model.IslandStyleMode
 import com.example.core.model.MotionPreset
 import com.example.core.model.NotificationCategory
 import com.example.core.model.SlotKey
 import com.example.ui.components.GroupDivider
 import com.example.ui.components.GroupedSettingsCard
+import com.example.ui.components.SettingChipSelectorRow
 import com.example.ui.components.SettingValueRow
 import com.example.ui.components.StickyIslandPreviewCard
 import com.example.ui.navigation.AppUiState
@@ -59,8 +63,10 @@ enum class CustomizeSection {
 @Composable
 fun CustomizeTabScreen(
   state: AppUiState,
+  onSelectStyleMode: (IslandStyleMode) -> Unit,
   onUpdateSettings: ((IslandSettings) -> IslandSettings) -> Unit,
-  onSelectMotionPreset: (MotionPreset) -> Unit,
+  onSelectCapsulePreset: (MotionPreset) -> Unit,
+  onSelectPanelPreset: (MotionPreset) -> Unit,
   onToggleCategory: (NotificationCategory, Boolean) -> Unit,
   onToggleApp: (String, Boolean) -> Unit,
   onTogglePriority: (String, Boolean) -> Unit,
@@ -70,6 +76,8 @@ fun CustomizeTabScreen(
 ) {
   var activeSection by remember { mutableStateOf<CustomizeSection?>(null) }
   var previewExpandedSlot by remember { mutableStateOf<SlotKey?>(null) }
+  var previewIdle by remember { mutableStateOf(false) }
+  var morphTestNonce by remember { mutableIntStateOf(0) }
 
   if (activeSection != null) {
     BackHandler { activeSection = null }
@@ -118,10 +126,24 @@ fun CustomizeTabScreen(
       settings = state.settings,
       accessibility = state.accessibility,
       expandedSlot = previewExpandedSlot,
+      previewIdle = previewIdle || activeSection == CustomizeSection.IDLE_MODE,
+      morphTestNonce = morphTestNonce,
       onToggleExpand = { slot ->
+        previewIdle = false
         previewExpandedSlot = if (previewExpandedSlot == slot) null else slot
       },
+      onSwitchNextSlot = {
+        val slots = listOf(SlotKey.CENTER, SlotKey.RIGHT, SlotKey.LEFT)
+        val idx = previewExpandedSlot?.let { slots.indexOf(it) } ?: 0
+        previewExpandedSlot = slots[(idx + 1) % slots.size]
+      },
       onCloseExpanded = { previewExpandedSlot = null },
+      onTogglePreviewIdle = { previewIdle = !previewIdle },
+      onTriggerMorphTest = {
+        previewIdle = false
+        previewExpandedSlot = if (previewExpandedSlot == null) SlotKey.CENTER else null
+        morphTestNonce++
+      },
     )
 
     // Scrollable controls below pinned preview
@@ -131,11 +153,29 @@ fun CustomizeTabScreen(
     ) {
       when (activeSection) {
         null -> {
+          // Mode Default / iOS / OneUI Selector
+          GroupedSettingsCard {
+            SettingChipSelectorRow(
+              title = stringResource(R.string.cust_mode_title),
+              options =
+                listOf(
+                  IslandStyleMode.DEFAULT to stringResource(R.string.mode_style_default),
+                  IslandStyleMode.IOS to stringResource(R.string.mode_style_ios),
+                  IslandStyleMode.ONE_UI to stringResource(R.string.mode_style_oneui),
+                ),
+              selected = state.settings.islandStyleMode,
+              onSelect = { mode ->
+                onSelectStyleMode(mode)
+                morphTestNonce++
+              },
+            )
+          }
+
           GroupedSettingsCard {
             SettingValueRow(
               icon = Icons.Rounded.Tune,
               title = stringResource(R.string.cust_shape_pos),
-              value = "${state.settings.capsuleHeightDp.toInt()}dp",
+              value = "${state.settings.capsuleHeightDp.toInt()}dp · ${state.settings.panelWidthPercent}%",
               onClick = { activeSection = CustomizeSection.SHAPE_POSITION },
               modifier = Modifier.testTag("cust_nav_shape"),
             )
@@ -143,7 +183,7 @@ fun CustomizeTabScreen(
             SettingValueRow(
               icon = Icons.Rounded.Animation,
               title = stringResource(R.string.cust_animation),
-              value = state.settings.motionPreset.name.lowercase().replaceFirstChar { it.uppercase() },
+              value = state.settings.capsuleMorphStyle.name.lowercase().replace('_', ' '),
               onClick = { activeSection = CustomizeSection.ANIMATION },
               modifier = Modifier.testTag("cust_nav_animation"),
             )
@@ -151,7 +191,7 @@ fun CustomizeTabScreen(
             SettingValueRow(
               icon = Icons.Rounded.BlurOn,
               title = stringResource(R.string.cust_style),
-              value = "${state.settings.panelBlurRadiusDp.toInt()}dp",
+              value = state.settings.islandFontWeight.name.lowercase().replaceFirstChar { it.uppercase() },
               onClick = { activeSection = CustomizeSection.STYLE_GLASS },
               modifier = Modifier.testTag("cust_nav_style"),
             )
@@ -182,7 +222,12 @@ fun CustomizeTabScreen(
             SettingValueRow(
               icon = Icons.Rounded.VisibilityOff,
               title = stringResource(R.string.cust_idle),
-              value = if (state.settings.idleModeHidden) "Sembunyi" else "Tampil",
+              value =
+                when (state.settings.idleMode) {
+                  IdleMode.HIDDEN -> "Hilang"
+                  IdleMode.CAMERA_PILL -> "Pill"
+                  IdleMode.WIDGET_CAPSULE -> "Widget"
+                },
               onClick = { activeSection = CustomizeSection.IDLE_MODE },
               modifier = Modifier.testTag("cust_nav_idle"),
             )
@@ -193,7 +238,9 @@ fun CustomizeTabScreen(
         CustomizeSection.ANIMATION ->
           AnimationEditor(
             settings = state.settings,
-            onSelectPreset = onSelectMotionPreset,
+            onSelectCapsulePreset = onSelectCapsulePreset,
+            onSelectPanelPreset = onSelectPanelPreset,
+            onTriggerMorphTest = { morphTestNonce++ },
             onUpdate = onUpdateSettings,
           )
         CustomizeSection.STYLE_GLASS ->
@@ -213,7 +260,11 @@ fun CustomizeTabScreen(
         CustomizeSection.MUSIC ->
           MusicEditor(settings = state.settings, onUpdate = onUpdateSettings)
         CustomizeSection.IDLE_MODE ->
-          IdleModeEditor(settings = state.settings, onUpdate = onUpdateSettings)
+          IdleModeEditor(
+            settings = state.settings,
+            installedApps = state.installedApps,
+            onUpdate = onUpdateSettings,
+          )
       }
 
       Spacer(modifier = Modifier.height(104.dp))

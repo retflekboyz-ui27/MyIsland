@@ -10,12 +10,14 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.core.accessibility.CutoutMetrics
 import com.example.core.accessibility.DisplayCutoutHelper
+import com.example.core.model.IdleMode
 import com.example.core.model.IslandSettings
 import com.example.service.slot.DynamicIslandEngine
 import com.example.ui.island.IslandHost
@@ -57,9 +59,10 @@ class OverlayWindowController(
     val rootContainer =
       object : FrameLayout(serviceContext) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+          val st = engine.slotState.value
           if (event.keyCode == KeyEvent.KEYCODE_BACK &&
             event.action == KeyEvent.ACTION_UP &&
-            engine.slotState.value.expandedSlot != null
+            (st.expandedSlot != null || st.isIdleWidgetExpanded)
           ) {
             inputFocusRequestedFlow.value = false
             engine.closeExpanded()
@@ -84,6 +87,8 @@ class OverlayWindowController(
           val accessibility by engine.accessibilityState.collectAsStateWithLifecycle()
           val hiddenByFullscreen by fullscreenHiddenFlow.collectAsStateWithLifecycle()
 
+          val isExpanded = slotState.expandedSlot != null || slotState.isIdleWidgetExpanded
+
           if (!hiddenByFullscreen) {
             DynamicMotionTheme(themeMode = settings.themeMode) {
               IslandHost(
@@ -96,6 +101,9 @@ class OverlayWindowController(
                   inputFocusRequestedFlow.value = false
                   engine.closeExpanded()
                 },
+                onDismissSlot = engine::dismissSlot,
+                onSwitchNextSlot = engine::switchToNextSlot,
+                onIdleWidgetClick = engine::onIdleWidgetClick,
                 onOpenApp = engine::openNotificationApp,
                 onSendReply = engine::sendReply,
                 onMarkAsRead = engine::markAsRead,
@@ -108,10 +116,14 @@ class OverlayWindowController(
                 onOpenOutputSwitcher = engine::openAudioOutputSwitcher,
                 onInputFocusChanged = { focused -> inputFocusRequestedFlow.value = focused },
                 topBasePadding =
-                  androidx.compose.ui.unit.Dp(
-                    ((cutoutMetrics.statusBarHeightDp - settings.capsuleHeightDp) / 2f).coerceAtLeast(4f)
-                  ),
-                showOutsideScrim = true,
+                  if (isExpanded) {
+                    Dp(((cutoutMetrics.statusBarHeightDp - settings.capsuleHeightDp) / 2f).coerceAtLeast(6f))
+                  } else {
+                    Dp(0f)
+                  },
+                showOutsideScrim = isExpanded,
+                fillScreen = isExpanded,
+                applyCapsuleOffsetsInCompose = isExpanded,
               )
             }
           }
@@ -121,7 +133,14 @@ class OverlayWindowController(
     rootContainer.addView(composeView)
     containerView = rootContainer
 
-    val initialParams = buildLayoutParams(expanded = false, focusableForInput = false, visible = false, settings = engine.latestSettings)
+    val initialParams =
+      buildLayoutParams(
+        expanded = false,
+        focusableForInput = false,
+        visible = false,
+        touchable = false,
+        settings = engine.latestSettings,
+      )
     runCatching {
       windowManager.addView(rootContainer, initialParams)
       isAttached = true
@@ -134,16 +153,20 @@ class OverlayWindowController(
         fullscreenHiddenFlow,
         inputFocusRequestedFlow,
       ) { state, settings, hiddenFullscreen, inputFocused ->
-        Tuple4(state.expandedSlot != null, state.hasAnySlot || !settings.idleModeHidden, hiddenFullscreen, inputFocused to settings)
-      }.collectLatest { (expanded, shouldShow, hiddenFullscreen, focusAndSettings) ->
-        val (inputFocused, settings) = focusAndSettings
-        cutoutMetrics = DisplayCutoutHelper.inspect(serviceContext, settings.cutoutWidthDp)
-        val visible = shouldShow && !hiddenFullscreen
+        val expanded = state.expandedSlot != null || state.isIdleWidgetExpanded
+        val shouldShow = state.hasAnySlot || settings.idleMode != IdleMode.HIDDEN
+        val touchable =
+          expanded || state.hasAnySlot || settings.idleMode == IdleMode.WIDGET_CAPSULE
+        WindowUpdateSpec(expanded, shouldShow, hiddenFullscreen, inputFocused, touchable, settings)
+      }.collectLatest { spec ->
+        cutoutMetrics = DisplayCutoutHelper.inspect(serviceContext, spec.settings.cutoutWidthDp)
+        val visible = spec.shouldShow && !spec.hiddenFullscreen
         updateWindowLayout(
-          expanded = expanded,
-          focusableForInput = expanded && inputFocused,
+          expanded = spec.expanded,
+          focusableForInput = spec.expanded && spec.inputFocused,
           visible = visible,
-          settings = settings,
+          touchable = visible && spec.touchable,
+          settings = spec.settings,
         )
       }
     }
@@ -170,11 +193,12 @@ class OverlayWindowController(
     expanded: Boolean,
     focusableForInput: Boolean,
     visible: Boolean,
+    touchable: Boolean,
     settings: IslandSettings,
   ) {
     val view = containerView ?: return
     if (!isAttached) return
-    val params = buildLayoutParams(expanded, focusableForInput, visible, settings)
+    val params = buildLayoutParams(expanded, focusableForInput, visible, touchable, settings)
     runCatching { windowManager.updateViewLayout(view, params) }
   }
 
@@ -182,6 +206,7 @@ class OverlayWindowController(
     expanded: Boolean,
     focusableForInput: Boolean,
     visible: Boolean,
+    touchable: Boolean,
     settings: IslandSettings,
   ): WindowManager.LayoutParams {
     val density = serviceContext.resources.displayMetrics.density.coerceAtLeast(1f)
@@ -192,7 +217,7 @@ class OverlayWindowController(
 
     val touchAndFocusFlags =
       when {
-        !visible ->
+        !visible || !touchable ->
           baseFlags or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -219,7 +244,12 @@ class OverlayWindowController(
     val height =
       if (!visible) 0
       else if (expanded) WindowManager.LayoutParams.MATCH_PARENT
-      else ((settings.capsuleHeightDp + 24f + settings.capsuleStatusBarOffsetDp.coerceAtLeast(0f)) * density).toInt()
+      else WindowManager.LayoutParams.WRAP_CONTENT
+
+    val collapsedTopDp =
+      ((cutoutMetrics.statusBarHeightDp - settings.capsuleHeightDp) / 2f).coerceAtLeast(6f) +
+        settings.capsuleStatusBarOffsetDp +
+        settings.offsetYDp
 
     return WindowManager.LayoutParams(
       width,
@@ -229,6 +259,15 @@ class OverlayWindowController(
       PixelFormat.TRANSLUCENT,
     ).apply {
       gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+      if (expanded || !visible) {
+        x = 0
+        y = 0
+      } else {
+        // Strictly constrain collapsed capsule window to the centered capsule bounds below the top bezel
+        // so Control Center & Notification Shade pull-down gestures on left/right/top edge are NEVER blocked.
+        x = ((cutoutMetrics.cutoutCenterOffsetXDp + settings.offsetXDp) * density).toInt()
+        y = (collapsedTopDp.coerceAtLeast(4f) * density).toInt()
+      }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         layoutInDisplayCutoutMode =
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -244,5 +283,12 @@ class OverlayWindowController(
     }
   }
 
-  private data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+  private data class WindowUpdateSpec(
+    val expanded: Boolean,
+    val shouldShow: Boolean,
+    val hiddenFullscreen: Boolean,
+    val inputFocused: Boolean,
+    val touchable: Boolean,
+    val settings: IslandSettings,
+  )
 }

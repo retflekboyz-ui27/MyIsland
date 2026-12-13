@@ -80,6 +80,7 @@
     <string name="media_previous">Sebelumnya</string>
     <string name="media_next">Berikutnya</string>
     <string name="media_output">Pemilih Output</string>
+    <string name="media_lyrics">Lirik</string>
     <string name="action_reply">Balas</string>
     <string name="reply_hint">Balas %1$s…</string>
     <string name="action_send">Kirim</string>
@@ -116,6 +117,10 @@
     <!-- Customize Tab -->
     <string name="customize_title">Kustom</string>
     <string name="customize_live_label">Preview Langsung</string>
+    <string name="cust_mode_title">Mode Tampilan Island</string>
+    <string name="mode_style_default">Default</string>
+    <string name="mode_style_ios">iOS</string>
+    <string name="mode_style_oneui">OneUI</string>
     <string name="cust_shape_pos">Bentuk &amp; Posisi</string>
     <string name="cust_animation">Animasi &amp; Fisika</string>
     <string name="cust_style">Gaya Kapsul &amp; Liquid Glass</string>

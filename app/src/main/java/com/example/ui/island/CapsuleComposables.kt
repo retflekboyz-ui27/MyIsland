@@ -14,9 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +27,6 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,10 +50,14 @@ import com.example.core.model.CapsuleIconMode
 import com.example.core.model.EqualizerStyle
 import com.example.core.model.IslandNotification
 import com.example.core.model.IslandSettings
+import com.example.core.model.IslandStyleMode
 import com.example.core.model.MediaPlaybackState
 import com.example.core.model.MusicColorMode
 import com.example.core.model.MusicCoverShape
 import com.example.core.model.NotificationCategory
+import com.example.ui.theme.resolveIslandFontFamily
+import com.example.ui.theme.resolveIslandFontWeight
+import com.example.ui.theme.resolveIslandLetterSpacing
 
 @Composable
 fun IdleLensCapsule(
@@ -67,8 +68,11 @@ fun IdleLensCapsule(
 ) {
   val shape = RoundedCornerShape(settings.capsuleCornerRadiusDp.dp)
   val borderMod =
-    if (settings.capsuleBorderEnabled) {
-      Modifier.border(1.dp, Color(settings.capsuleBorderColorArgb), shape)
+    if (settings.capsuleBorderEnabled || settings.islandStyleMode == IslandStyleMode.IOS) {
+      val col =
+        if (settings.capsuleBorderEnabled) Color(settings.capsuleBorderColorArgb)
+        else Color.White.copy(alpha = 0.16f)
+      Modifier.border(1.dp, col, shape)
     } else {
       Modifier
     }
@@ -116,9 +120,18 @@ fun RoundSlotCapsule(
   modifier: Modifier = Modifier,
 ) {
   val sizeDp = settings.capsuleHeightDp.dp
+  val shape =
+    if (settings.islandStyleMode == IslandStyleMode.ONE_UI) {
+      RoundedCornerShape((settings.capsuleCornerRadiusDp * 0.72f).coerceIn(10f, 99f).dp)
+    } else {
+      CircleShape
+    }
   val borderMod =
-    if (settings.capsuleBorderEnabled) {
-      Modifier.border(1.dp, Color(settings.capsuleBorderColorArgb), CircleShape)
+    if (settings.capsuleBorderEnabled || settings.islandStyleMode == IslandStyleMode.IOS) {
+      val col =
+        if (settings.capsuleBorderEnabled) Color(settings.capsuleBorderColorArgb)
+        else Color.White.copy(alpha = 0.16f)
+      Modifier.border(1.dp, col, shape)
     } else {
       Modifier
     }
@@ -127,7 +140,7 @@ fun RoundSlotCapsule(
     modifier =
       modifier
         .size(sizeDp)
-        .clip(CircleShape)
+        .clip(shape)
         .background(Color(settings.capsuleFillColorArgb))
         .then(borderMod)
         .islandCapsuleSemantics(notification)
@@ -193,11 +206,19 @@ fun CenterSlotCapsule(
   val heightDp = settings.capsuleHeightDp.dp
   val shape = RoundedCornerShape(settings.capsuleCornerRadiusDp.dp)
   val borderMod =
-    if (settings.capsuleBorderEnabled) {
-      Modifier.border(1.dp, Color(settings.capsuleBorderColorArgb), shape)
-    } else {
-      Modifier
+    when {
+      settings.capsuleBorderEnabled ->
+        Modifier.border(1.dp, Color(settings.capsuleBorderColorArgb), shape)
+      settings.islandStyleMode == IslandStyleMode.IOS ->
+        Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+      settings.islandStyleMode == IslandStyleMode.ONE_UI ->
+        Modifier.border(1.dp, Color(notification.accentColorArgb).copy(alpha = 0.35f), shape)
+      else -> Modifier
     }
+
+  val fontFamily = resolveIslandFontFamily(settings.islandFontFamily)
+  val fontWeight = resolveIslandFontWeight(settings.islandFontWeight)
+  val letterSpacing = resolveIslandLetterSpacing(settings.islandFontFamily, settings.islandFontWeight)
 
   val isCall = notification.category == NotificationCategory.CALL
   val isMedia = notification.category == NotificationCategory.MEDIA && mediaState != null
@@ -210,8 +231,10 @@ fun CenterSlotCapsule(
       else -> notification.initials.take(4)
     }
 
-  val sideWidth = if (isCall || isMedia) 36.dp else (36.dp + (rightText.length * 5).dp).coerceIn(36.dp, 72.dp)
-  val totalWidth = (sideWidth * 2) + cutoutWidthDp + 16.dp
+  val widthScale = settings.capsuleWidthScale.coerceIn(0.8f, 1.4f)
+  val baseSide = if (isCall || isMedia) 36f else (36f + rightText.length * 5f).coerceIn(36f, 72f)
+  val sideWidth = (baseSide * widthScale).dp
+  val totalWidth = (sideWidth * 2) + cutoutWidthDp + (16f * widthScale).dp
 
   Row(
     modifier =
@@ -298,7 +321,9 @@ fun CenterSlotCapsule(
             text = rightText,
             color = Color(notification.accentColorArgb),
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = fontFamily,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
