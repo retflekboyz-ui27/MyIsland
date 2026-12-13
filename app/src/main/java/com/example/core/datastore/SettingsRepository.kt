@@ -203,6 +203,17 @@ class SettingsRepository(context: Context) {
           put("followSystemReduceMotion", s.followSystemReduceMotion)
           put("soundFeedbackEnabled", s.soundFeedbackEnabled)
 
+          put("systemEventsEnabled", s.systemEventsEnabled)
+          put("systemEventAutoExpand", s.systemEventAutoExpand)
+          put("systemEventDurationSeconds", s.systemEventDurationSeconds)
+          put("sysEventCharging", s.sysEventCharging)
+          put("sysEventUnlock", s.sysEventUnlock)
+          put("sysEventWifi", s.sysEventWifi)
+          put("sysEventHotspot", s.sysEventHotspot)
+          put("sysEventDnd", s.sysEventDnd)
+          put("sysEventAirplane", s.sysEventAirplane)
+          put("sysEventRinger", s.sysEventRinger)
+
           put("foregroundServiceEnabled", s.foregroundServiceEnabled)
           put("watchdogEnabled", s.watchdogEnabled)
         }
@@ -360,6 +371,16 @@ class SettingsRepository(context: Context) {
           followSystemReduceMotion =
             o.optBoolean("followSystemReduceMotion", d.followSystemReduceMotion),
           soundFeedbackEnabled = o.optBoolean("soundFeedbackEnabled", d.soundFeedbackEnabled),
+          systemEventsEnabled = o.optBoolean("systemEventsEnabled", d.systemEventsEnabled),
+          systemEventAutoExpand = o.optBoolean("systemEventAutoExpand", d.systemEventAutoExpand),
+          systemEventDurationSeconds = o.optInt("systemEventDurationSeconds", d.systemEventDurationSeconds),
+          sysEventCharging = o.optBoolean("sysEventCharging", d.sysEventCharging),
+          sysEventUnlock = o.optBoolean("sysEventUnlock", d.sysEventUnlock),
+          sysEventWifi = o.optBoolean("sysEventWifi", d.sysEventWifi),
+          sysEventHotspot = o.optBoolean("sysEventHotspot", d.sysEventHotspot),
+          sysEventDnd = o.optBoolean("sysEventDnd", d.sysEventDnd),
+          sysEventAirplane = o.optBoolean("sysEventAirplane", d.sysEventAirplane),
+          sysEventRinger = o.optBoolean("sysEventRinger", d.sysEventRinger),
           foregroundServiceEnabled =
             o.optBoolean("foregroundServiceEnabled", d.foregroundServiceEnabled),
           watchdogEnabled = o.optBoolean("watchdogEnabled", d.watchdogEnabled),

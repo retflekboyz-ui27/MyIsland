@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewColumn
@@ -58,6 +59,7 @@ enum class CustomizeSection {
   PER_APP,
   MUSIC,
   IDLE_MODE,
+  SYSTEM_EVENTS,
 }
 
 @Composable
@@ -115,6 +117,7 @@ fun CustomizeTabScreen(
             CustomizeSection.PER_APP -> stringResource(R.string.cust_apps)
             CustomizeSection.MUSIC -> stringResource(R.string.cust_music)
             CustomizeSection.IDLE_MODE -> stringResource(R.string.cust_idle)
+            CustomizeSection.SYSTEM_EVENTS -> stringResource(R.string.cust_system_events)
           },
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onBackground,
@@ -231,6 +234,14 @@ fun CustomizeTabScreen(
               onClick = { activeSection = CustomizeSection.IDLE_MODE },
               modifier = Modifier.testTag("cust_nav_idle"),
             )
+            GroupDivider()
+            SettingValueRow(
+              icon = Icons.Rounded.Bolt,
+              title = stringResource(R.string.cust_system_events),
+              value = if (state.settings.systemEventsEnabled) "On" else "Off",
+              onClick = { activeSection = CustomizeSection.SYSTEM_EVENTS },
+              modifier = Modifier.testTag("cust_nav_system_events"),
+            )
           }
         }
         CustomizeSection.SHAPE_POSITION ->
@@ -265,6 +276,8 @@ fun CustomizeTabScreen(
             installedApps = state.installedApps,
             onUpdate = onUpdateSettings,
           )
+        CustomizeSection.SYSTEM_EVENTS ->
+          SystemEventsEditor(settings = state.settings, onUpdate = onUpdateSettings)
       }
 
       Spacer(modifier = Modifier.height(104.dp))

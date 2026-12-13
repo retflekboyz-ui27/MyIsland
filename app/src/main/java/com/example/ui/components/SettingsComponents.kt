@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.accessibility.CutoutMetrics
 import com.example.core.accessibility.SystemAccessibilityState
+import com.example.core.model.IdleMode
 import com.example.core.model.IslandNotification
 import com.example.core.model.IslandSettings
 import com.example.core.model.IslandSlotState
@@ -502,6 +503,15 @@ fun StickyIslandPreviewCard(
       showOutsideScrim = expandedSlot != null && !previewIdle,
       morphTestNonce = morphTestNonce,
     )
+
+    if (previewIdle && settings.idleMode == IdleMode.HIDDEN) {
+      Text(
+        text = "Idle: Hilang Total (kapsul disembunyikan)",
+        color = Color.White.copy(alpha = 0.6f),
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp),
+      )
+    }
 
     Row(
       modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),

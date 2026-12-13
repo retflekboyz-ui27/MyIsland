@@ -7,6 +7,7 @@ import com.example.core.model.IslandSlotState
 import com.example.core.model.MediaPlaybackState
 import com.example.core.model.NotificationCategory
 import com.example.core.model.SlotKey
+import com.example.core.model.SystemIslandEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,8 @@ class SlotManager {
   private var rightKey: String? = null
   private var expandedSlot: SlotKey? = null
   private var isIdleWidgetExpanded: Boolean = false
+  private var activeSystemEvent: SystemIslandEvent? = null
+  private var isSystemEventExpanded: Boolean = false
   private var expandedWasMedia: Boolean = false
 
   fun updateSettings(newSettings: IslandSettings) {
@@ -62,6 +65,7 @@ class SlotManager {
     val expandedItem = _slotState.value.expandedItem
     if (expandedItem?.key == removed.key) {
       expandedSlot = null
+      expandedWasMedia = false
     }
     rebalanceSlots()
   }
@@ -85,6 +89,7 @@ class SlotManager {
     val state = _slotState.value
     if (state.itemAt(slot) == null && state.mediaSlotKey != slot) return
     isIdleWidgetExpanded = false
+    isSystemEventExpanded = false
     expandedSlot = slot
     expandedWasMedia = (state.mediaSlotKey == slot)
     emitState()
@@ -94,7 +99,34 @@ class SlotManager {
     if (_slotState.value.hasAnySlot) return
     expandedSlot = null
     expandedWasMedia = false
+    isSystemEventExpanded = false
     isIdleWidgetExpanded = true
+    emitState()
+  }
+
+  fun onSystemEvent(event: SystemIslandEvent, autoExpand: Boolean) {
+    activeSystemEvent = event
+    isIdleWidgetExpanded = false
+    if (autoExpand) {
+      expandedSlot = null
+      expandedWasMedia = false
+      isSystemEventExpanded = true
+    }
+    emitState()
+  }
+
+  fun openSystemEvent() {
+    if (activeSystemEvent == null) return
+    expandedSlot = null
+    expandedWasMedia = false
+    isIdleWidgetExpanded = false
+    isSystemEventExpanded = true
+    emitState()
+  }
+
+  fun dismissSystemEvent() {
+    activeSystemEvent = null
+    isSystemEventExpanded = false
     emitState()
   }
 
@@ -139,6 +171,11 @@ class SlotManager {
    * the newly opened notification moves to CENTER, and what was in CENTER moves to the vacated slot.
    */
   fun closeExpanded() {
+    if (isSystemEventExpanded) {
+      isSystemEventExpanded = false
+      emitState()
+      return
+    }
     if (isIdleWidgetExpanded) {
       isIdleWidgetExpanded = false
       emitState()
@@ -160,6 +197,8 @@ class SlotManager {
     rightKey = null
     expandedSlot = null
     isIdleWidgetExpanded = false
+    activeSystemEvent = null
+    isSystemEventExpanded = false
     expandedWasMedia = false
     emitState()
   }
@@ -311,6 +350,8 @@ class SlotManager {
         right = resolve(rightKey),
         expandedSlot = expandedSlot,
         isIdleWidgetExpanded = isIdleWidgetExpanded,
+        systemEvent = activeSystemEvent,
+        isSystemEventExpanded = isSystemEventExpanded,
         activeMedia = media,
         mediaSlotKey = mediaSlot,
         historyItems = history.toList(),

@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -31,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,10 +50,12 @@ import com.example.core.model.IslandNotification
 import com.example.core.model.IslandSettings
 import com.example.core.model.IslandSlotState
 import com.example.core.model.LiquidMorphStyle
+import com.example.core.model.MediaPlaybackState
 import com.example.core.model.MuteDuration
 import com.example.core.model.MuteTarget
 import com.example.core.model.NotificationActionSpec
 import com.example.core.model.SlotKey
+import com.example.core.model.SystemIslandEvent
 import com.example.service.slot.SlotManager
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -72,7 +73,11 @@ fun IslandHost(
   onDismissSlot: (SlotKey) -> Unit = { onCloseExpanded() },
   onSwitchNextSlot: () -> Unit = {},
   onIdleWidgetClick: () -> Unit = {},
+  onSystemEventClick: () -> Unit = {},
+  onSystemEventAction: (SystemIslandEvent) -> Unit = {},
+  onDismissSystemEvent: () -> Unit = {},
   onOpenApp: (IslandNotification) -> Unit,
+  onOpenMediaApp: () -> Unit = {},
   onSendReply: (IslandNotification, String) -> Unit,
   onMarkAsRead: (IslandNotification) -> Unit,
   onMute: (IslandNotification, MuteTarget, MuteDuration) -> Unit,
@@ -93,21 +98,44 @@ fun IslandHost(
   val motion = remember(settings, accessibility) { IslandMotionSpecs.resolve(settings, accessibility) }
   val expandedSlot = slotState.expandedSlot
   val isIdleExpanded = slotState.isIdleWidgetExpanded
-  val isExpanded = expandedSlot != null || isIdleExpanded
+  val isSystemExpanded = slotState.isSystemEventExpanded && slotState.systemEvent != null
+  val isExpanded = expandedSlot != null || isIdleExpanded || isSystemExpanded
   val visibleRow =
     remember(slotState, settings.expandedCapsuleBehavior) {
       SlotManager.computeVisibleRow(slotState, settings.expandedCapsuleBehavior)
     }
 
-  // Auto-close expanded panel timer (3s to never)
+  // Keep last non-null payload briefly for smooth AnimatedVisibility exit without blanking/freezing
+  var cachedSlot by remember { mutableStateOf<SlotKey?>(null) }
+  var cachedNotif by remember { mutableStateOf<IslandNotification?>(null) }
+  var cachedMedia by remember { mutableStateOf<MediaPlaybackState?>(null) }
+  var cachedWasMedia by remember { mutableStateOf(false) }
+  var cachedSysEvent by remember { mutableStateOf<SystemIslandEvent?>(null) }
+
+  if (expandedSlot != null) {
+    cachedSlot = expandedSlot
+    val isMed = slotState.mediaSlotKey == expandedSlot && slotState.activeMedia != null
+    cachedWasMedia = isMed
+    if (isMed) {
+      cachedMedia = slotState.activeMedia
+    } else {
+      slotState.itemAt(expandedSlot)?.let { cachedNotif = it }
+    }
+  }
+  if (slotState.systemEvent != null) {
+    cachedSysEvent = slotState.systemEvent
+  }
+
+  // Auto-close user-expanded notification panel timer (3s to never)
   LaunchedEffect(expandedSlot, isIdleExpanded, settings.panelTimeoutSeconds) {
-    if (isExpanded && settings.panelTimeoutSeconds > 0) {
+    if ((expandedSlot != null || isIdleExpanded) && settings.panelTimeoutSeconds > 0) {
       delay(settings.panelTimeoutSeconds * 1000L)
+      onInputFocusChanged(false)
       onCloseExpanded()
     }
   }
 
-  // Real Liquid Squeezy Morph animatables driven by capsule slot updates and panel open/close
+  // Real Liquid Squeezy Morph animatables
   val capsuleMorphImpulse = remember { Animatable(1f) }
   val panelMorphImpulse = remember { Animatable(1f) }
 
@@ -115,6 +143,7 @@ fun IslandHost(
     slotState.left?.key,
     slotState.center?.key,
     slotState.right?.key,
+    slotState.systemEvent?.id,
     motion.capsule.morphStyle,
     morphTestNonce,
   ) {
@@ -126,7 +155,7 @@ fun IslandHost(
     }
   }
 
-  LaunchedEffect(isExpanded, expandedSlot, motion.panel.morphStyle, morphTestNonce) {
+  LaunchedEffect(isExpanded, expandedSlot, slotState.systemEvent?.id, motion.panel.morphStyle, morphTestNonce) {
     if (motion.panel.animationsActive && motion.panel.morphStyle != LiquidMorphStyle.NONE) {
       panelMorphImpulse.snapTo(0f)
       panelMorphImpulse.animateTo(1f, animationSpec = motion.panel.floatSpec())
@@ -135,10 +164,14 @@ fun IslandHost(
     }
   }
 
+  val hasRegularSlots = slotState.left != null || slotState.center != null || slotState.right != null
+  val showSystemCapsule = slotState.systemEvent != null && !isExpanded
   val shouldShowIdleCapsule = !slotState.hasAnySlot && settings.idleMode != IdleMode.HIDDEN
   val showCapsuleRow =
-    (slotState.hasAnySlot || (shouldShowIdleCapsule && !isIdleExpanded)) &&
-      (visibleRow.longSlot != null || visibleRow.leftRoundSlot != null || visibleRow.rightRoundSlot != null)
+    showSystemCapsule ||
+      ((hasRegularSlots || (shouldShowIdleCapsule && !isIdleExpanded)) &&
+        !isSystemExpanded &&
+        (visibleRow.longSlot != null || visibleRow.leftRoundSlot != null || visibleRow.rightRoundSlot != null))
 
   // Separated Capsule Position vs Panel Position
   val capsuleOffsetX =
@@ -149,7 +182,7 @@ fun IslandHost(
   val capsuleScale = settings.scale.coerceIn(0.75f, 1.35f)
   val cutoutWidth = cutout.cutoutWidthDp.coerceAtLeast(settings.cutoutWidthDp).dp
 
-  val panelOffsetX = settings.panelOffsetXDp.dp
+  val panelOffsetX = if (fillScreen) settings.panelOffsetXDp.dp else 0.dp
   val panelOffsetY = settings.panelOffsetYDp.dp
   val panelScale = settings.panelScale.coerceIn(0.8f, 1.15f)
 
@@ -158,8 +191,8 @@ fun IslandHost(
   val (panSquishX, panSquishY) =
     motion.panel.computeSqueezyScale(panelMorphImpulse.value, motion.liquidViscosity)
 
-  var dragOffsetX by remember(expandedSlot, isIdleExpanded) { mutableFloatStateOf(0f) }
-  var dragOffsetY by remember(expandedSlot, isIdleExpanded) { mutableFloatStateOf(0f) }
+  var dragOffsetX by remember(expandedSlot, isIdleExpanded, isSystemExpanded) { mutableFloatStateOf(0f) }
+  var dragOffsetY by remember(expandedSlot, isIdleExpanded, isSystemExpanded) { mutableFloatStateOf(0f) }
 
   val rootMod = if (fillScreen) modifier.fillMaxSize() else modifier.wrapContentSize()
 
@@ -171,8 +204,8 @@ fun IslandHost(
       (availableWidthDp * (settings.panelWidthPercent.coerceIn(72, 98) / 100f))
         .coerceIn(220.dp, 600.dp)
 
-    // Full-screen transparent tap-outside catcher when panel is open
-    if (isExpanded && showOutsideScrim) {
+    // Full-screen transparent tap-outside catcher ONLY when user expanded a notification/idle panel
+    if ((expandedSlot != null || isIdleExpanded) && showOutsideScrim) {
       Box(
         modifier =
           Modifier.fillMaxSize()
@@ -188,12 +221,12 @@ fun IslandHost(
       )
     }
 
-    val containerAlign = if (fillScreen) Alignment.TopCenter else Alignment.TopCenter
-    Column(
-      modifier = Modifier.align(containerAlign),
-      horizontalAlignment = Alignment.CenterHorizontally,
+    // Use Box(Alignment.TopCenter) so CapsuleRow exit NEVER causes ExpandedPanel to jump vertically!
+    Box(
+      modifier = Modifier.align(Alignment.TopCenter),
+      contentAlignment = Alignment.TopCenter,
     ) {
-      // Top Capsule Row (uses separated Capsule position, scale & morph physics)
+      // Top Capsule Row
       AnimatedVisibility(
         visible = showCapsuleRow,
         enter =
@@ -217,74 +250,96 @@ fun IslandHost(
       ) {
         Box(
           modifier =
-            Modifier.offset(x = capsuleOffsetX, y = capsuleOffsetY)
+            Modifier.padding(top = capsuleOffsetY.coerceAtLeast(0.dp))
+              .offset(x = capsuleOffsetX)
               .graphicsLayer {
                 scaleX = capsuleScale * capSquishX
                 scaleY = capsuleScale * capSquishY
                 transformOrigin = TransformOrigin(0.5f, 0.5f)
               }
         ) {
-          if (shouldShowIdleCapsule && !isExpanded) {
-            IdleWidgetCapsule(
-              settings = settings,
-              cutoutWidthDp = cutoutWidth,
-              onClick = onIdleWidgetClick,
-              modifier = Modifier.testTag("island_idle_pill"),
-            )
-          } else {
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(settings.capsuleGapDp.dp),
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              val leftItem = visibleRow.leftRoundSlot?.let { slotState.itemAt(it) }
-              if (leftItem != null && visibleRow.leftRoundSlot != null) {
-                RoundSlotCapsule(
-                  notification = leftItem,
-                  mediaState = if (slotState.mediaSlotKey == visibleRow.leftRoundSlot) slotState.activeMedia else null,
-                  settings = settings,
-                  animationsActive = motion.capsule.animationsActive,
-                  onClick = { onOpenSlot(visibleRow.leftRoundSlot) },
-                  modifier = Modifier.testTag("island_capsule_left"),
-                )
-              }
+          when {
+            showSystemCapsule && slotState.systemEvent != null -> {
+              SystemEventCapsule(
+                event = slotState.systemEvent,
+                settings = settings,
+                cutoutWidthDp = cutoutWidth,
+                onClick = onSystemEventClick,
+                modifier = Modifier.testTag("island_system_capsule"),
+              )
+            }
+            shouldShowIdleCapsule && !isExpanded -> {
+              IdleWidgetCapsule(
+                settings = settings,
+                cutoutWidthDp = cutoutWidth,
+                onClick = onIdleWidgetClick,
+                modifier = Modifier.testTag("island_idle_pill"),
+              )
+            }
+            else -> {
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(settings.capsuleGapDp.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                val leftItem = visibleRow.leftRoundSlot?.let { slotState.itemAt(it) }
+                if (leftItem != null && visibleRow.leftRoundSlot != null) {
+                  RoundSlotCapsule(
+                    notification = leftItem,
+                    mediaState = if (slotState.mediaSlotKey == visibleRow.leftRoundSlot) slotState.activeMedia else null,
+                    settings = settings,
+                    animationsActive = motion.capsule.animationsActive,
+                    onClick = { onOpenSlot(visibleRow.leftRoundSlot) },
+                    modifier = Modifier.testTag("island_capsule_left"),
+                  )
+                }
 
-              val longSlot = visibleRow.longSlot
-              val longItem = longSlot?.let { slotState.itemAt(it) }
-              if (longItem != null && longSlot != null) {
-                CenterSlotCapsule(
-                  notification = longItem,
-                  mediaState = if (slotState.mediaSlotKey == longSlot) slotState.activeMedia else null,
-                  settings = settings,
-                  cutoutWidthDp = cutoutWidth,
-                  animationsActive = motion.capsule.animationsActive,
-                  onClick = { onOpenSlot(longSlot) },
-                  modifier = Modifier.testTag("island_capsule_center"),
-                )
-              } else if (longSlot != null && (leftItem != null || visibleRow.rightRoundSlot != null)) {
-                IdleLensCapsule(
-                  settings = settings,
-                  widthDp = cutoutWidth + 32.dp,
-                  modifier = Modifier.testTag("island_capsule_center_lens"),
-                )
-              }
+                val longSlot = visibleRow.longSlot
+                val longItem = longSlot?.let { slotState.itemAt(it) }
+                if (longItem != null && longSlot != null) {
+                  CenterSlotCapsule(
+                    notification = longItem,
+                    mediaState = if (slotState.mediaSlotKey == longSlot) slotState.activeMedia else null,
+                    settings = settings,
+                    cutoutWidthDp = cutoutWidth,
+                    animationsActive = motion.capsule.animationsActive,
+                    onClick = { onOpenSlot(longSlot) },
+                    modifier = Modifier.testTag("island_capsule_center"),
+                  )
+                } else if (longSlot != null && (leftItem != null || visibleRow.rightRoundSlot != null)) {
+                  IdleLensCapsule(
+                    settings = settings,
+                    widthDp = cutoutWidth + 32.dp,
+                    modifier = Modifier.testTag("island_capsule_center_lens"),
+                  )
+                }
 
-              val rightItem = visibleRow.rightRoundSlot?.let { slotState.itemAt(it) }
-              if (rightItem != null && visibleRow.rightRoundSlot != null) {
-                RoundSlotCapsule(
-                  notification = rightItem,
-                  mediaState = if (slotState.mediaSlotKey == visibleRow.rightRoundSlot) slotState.activeMedia else null,
-                  settings = settings,
-                  animationsActive = motion.capsule.animationsActive,
-                  onClick = { onOpenSlot(visibleRow.rightRoundSlot) },
-                  modifier = Modifier.testTag("island_capsule_right"),
-                )
+                val rightItem = visibleRow.rightRoundSlot?.let { slotState.itemAt(it) }
+                if (rightItem != null && visibleRow.rightRoundSlot != null) {
+                  RoundSlotCapsule(
+                    notification = rightItem,
+                    mediaState = if (slotState.mediaSlotKey == visibleRow.rightRoundSlot) slotState.activeMedia else null,
+                    settings = settings,
+                    animationsActive = motion.capsule.animationsActive,
+                    onClick = { onOpenSlot(visibleRow.rightRoundSlot) },
+                    modifier = Modifier.testTag("island_capsule_right"),
+                  )
+                }
               }
             }
           }
         }
       }
 
-      // Expanded Liquid Glass Panel (separated Panel width, position, scale & morph physics)
+      // Expanded Liquid Glass Panel (pinned independently below capsule/cutout line — zero jump)
+      val panelTopOffset =
+        if (!fillScreen) {
+          0.dp
+        } else if (settings.expandedCapsuleBehavior == com.example.core.model.ExpandedCapsuleBehavior.KEEP_ONE_LONG_ONE_ROUND && !isSystemExpanded && !isIdleExpanded) {
+          (capsuleOffsetY + settings.capsuleHeightDp.dp + panelOffsetY).coerceAtLeast(0.dp)
+        } else {
+          ((cutout.statusBarHeightDp * 0.85f).coerceAtLeast(22f).dp + panelOffsetY).coerceAtLeast(0.dp)
+        }
+
       AnimatedVisibility(
         visible = isExpanded,
         enter =
@@ -308,15 +363,9 @@ fun IslandHost(
               )
           } else fadeOut(),
       ) {
-        val activeItem = slotState.expandedItem
-        val isMediaPanel = expandedSlot != null && slotState.mediaSlotKey == expandedSlot && slotState.activeMedia != null
-        val topGap =
-          if (showCapsuleRow) (capsuleOffsetY + panelOffsetY)
-          else ((cutout.statusBarHeightDp.dp - topBasePadding).coerceAtLeast(18.dp) + panelOffsetY)
-
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
-          modifier = Modifier.offset(x = panelOffsetX),
+          modifier = Modifier.padding(top = panelTopOffset).offset(x = panelOffsetX),
         ) {
           // Liquid Metaball Droplet Bridge visible during morph expansion
           val bridgeStrength =
@@ -326,18 +375,57 @@ fun IslandHost(
               0f
             }
 
-          if (bridgeStrength > 0.04f) {
+          if (bridgeStrength > 0.04f && fillScreen) {
             LiquidMorphBridge(
               strength = bridgeStrength,
               viscosity = motion.liquidViscosity,
               color = Color(settings.capsuleFillColorArgb),
-              heightDp = topGap.coerceIn(10.dp, 42.dp),
+              heightDp = 14.dp,
             )
-          } else {
-            Spacer(modifier = Modifier.height(topGap))
           }
 
-          if (isIdleExpanded) {
+          val sysEventToRender = slotState.systemEvent ?: cachedSysEvent
+          if (isSystemExpanded && sysEventToRender != null) {
+            val sysMod =
+              Modifier.width(computedPanelWidth)
+                .graphicsLayer {
+                  scaleX = panelScale * panSquishX
+                  scaleY = panelScale * panSquishY
+                  alpha = (1f - (abs(dragOffsetX) / 320f)).coerceIn(0.45f, 1f)
+                  transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+                .offset { IntOffset(dragOffsetX.roundToInt(), dragOffsetY.roundToInt()) }
+                .pointerInput(sysEventToRender.id) {
+                  detectDragGestures(
+                    onDragEnd = {
+                      if (dragOffsetY < -44f || abs(dragOffsetX) > 64f) {
+                        onDismissSystemEvent()
+                      }
+                      dragOffsetX = 0f
+                      dragOffsetY = 0f
+                    },
+                    onDragCancel = {
+                      dragOffsetX = 0f
+                      dragOffsetY = 0f
+                    },
+                  ) { _, dragAmount ->
+                    if (abs(dragAmount.x) >= abs(dragAmount.y)) {
+                      dragOffsetX = (dragOffsetX + dragAmount.x).coerceIn(-200f, 200f)
+                    } else {
+                      dragOffsetY = (dragOffsetY + dragAmount.y).coerceIn(-120f, 20f)
+                    }
+                  }
+                }
+
+            ExpandedSystemEventPanel(
+              event = sysEventToRender,
+              settings = settings,
+              accessibility = accessibility,
+              onAction = onSystemEventAction,
+              onDismiss = onDismissSystemEvent,
+              modifier = sysMod,
+            )
+          } else if (isIdleExpanded) {
             val idleMod =
               Modifier.width(computedPanelWidth)
                 .graphicsLayer {
@@ -375,9 +463,10 @@ fun IslandHost(
               onClose = onCloseExpanded,
               modifier = idleMod,
             )
-          } else if (activeItem != null || isMediaPanel) {
+          } else {
+            val renderSlot = expandedSlot ?: cachedSlot
             AnimatedContent(
-              targetState = expandedSlot,
+              targetState = renderSlot,
               transitionSpec = { fadeIn() togetherWith fadeOut() },
               label = "expanded_panel_switch",
             ) { targetSlot ->
@@ -402,12 +491,10 @@ fun IslandHost(
                             onCloseExpanded()
                           }
                           dragOffsetX < -80f && targetSlot != null -> {
-                            // Swipe Left -> Dismiss notification completely
                             onInputFocusChanged(false)
                             onDismissSlot(targetSlot)
                           }
                           dragOffsetX > 80f -> {
-                            // Swipe Right -> Switch to another active notification
                             onInputFocusChanged(false)
                             onSwitchNextSlot()
                           }
@@ -434,9 +521,13 @@ fun IslandHost(
                   }
                   .testTag("island_expanded_panel")
 
-              if (targetSlot == slotState.mediaSlotKey && slotState.activeMedia != null) {
+              val isLiveMedia = targetSlot != null && targetSlot == slotState.mediaSlotKey && slotState.activeMedia != null
+              val mediaToRender = if (isLiveMedia) slotState.activeMedia else if (cachedWasMedia) cachedMedia else null
+              val notifToRender = targetSlot?.let { slotState.itemAt(it) } ?: cachedNotif
+
+              if ((isLiveMedia || (expandedSlot == null && cachedWasMedia)) && mediaToRender != null) {
                 ExpandedMediaPanel(
-                  media = slotState.activeMedia,
+                  media = mediaToRender,
                   settings = settings,
                   accessibility = accessibility,
                   animationsActive = motion.panel.animationsActive,
@@ -445,28 +536,26 @@ fun IslandHost(
                   onSkipNext = onSkipNextMedia,
                   onSeekTo = onSeekMedia,
                   onOpenOutputSwitcher = onOpenOutputSwitcher,
+                  onOpenApp = onOpenMediaApp,
                   modifier = panelBoxMod,
                 )
-              } else {
-                val notif = targetSlot?.let { slotState.itemAt(it) }
-                if (notif != null) {
-                  ExpandedNotificationPanel(
-                    notification = notif,
-                    settings = settings,
-                    accessibility = accessibility,
-                    onOpenApp = onOpenApp,
-                    onSendReply = onSendReply,
-                    onMarkAsRead = onMarkAsRead,
-                    onMute = onMute,
-                    onExecuteAction = onExecuteAction,
-                    onClose = {
-                      onInputFocusChanged(false)
-                      onCloseExpanded()
-                    },
-                    onInputFocusChanged = onInputFocusChanged,
-                    modifier = panelBoxMod,
-                  )
-                }
+              } else if (notifToRender != null) {
+                ExpandedNotificationPanel(
+                  notification = notifToRender,
+                  settings = settings,
+                  accessibility = accessibility,
+                  onOpenApp = onOpenApp,
+                  onSendReply = onSendReply,
+                  onMarkAsRead = onMarkAsRead,
+                  onMute = onMute,
+                  onExecuteAction = onExecuteAction,
+                  onClose = {
+                    onInputFocusChanged(false)
+                    onCloseExpanded()
+                  },
+                  onInputFocusChanged = onInputFocusChanged,
+                  modifier = panelBoxMod,
+                )
               }
             }
           }

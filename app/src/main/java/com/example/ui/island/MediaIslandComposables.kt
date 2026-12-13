@@ -77,6 +77,7 @@ fun ExpandedMediaPanel(
   onSkipNext: () -> Unit,
   onSeekTo: (Long) -> Unit,
   onOpenOutputSwitcher: () -> Unit,
+  onOpenApp: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val textScale = (settings.panelTextScalePercent / 100f).coerceIn(0.8f, 2.0f)
@@ -149,6 +150,7 @@ fun ExpandedMediaPanel(
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       Row(
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onOpenApp).padding(end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {

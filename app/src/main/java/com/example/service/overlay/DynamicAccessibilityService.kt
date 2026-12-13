@@ -23,13 +23,17 @@ class DynamicAccessibilityService : AccessibilityService() {
     super.onServiceConnected()
     _isConnected.value = true
     overlayController = OverlayWindowController(this, engine).also { it.attach() }
+    engine.startSystemEventMonitoring()
+    engine.startMediaSessionTracking()
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+      val st = engine.slotState.value
+      val isExpanded = st.expandedSlot != null || st.isIdleWidgetExpanded || st.isSystemEventExpanded
       val hideEnabled = engine.latestSettings.hideInFullscreenGames
       val isFullscreen =
-        if (hideEnabled) {
+        if (hideEnabled && !isExpanded) {
           FullscreenGameDetector.isFullscreenOrGame(
             context = applicationContext,
             foregroundPackage = event.packageName?.toString(),
@@ -48,6 +52,7 @@ class DynamicAccessibilityService : AccessibilityService() {
 
   override fun onUnbind(intent: Intent?): Boolean {
     _isConnected.value = false
+    engine.stopSystemEventMonitoring()
     overlayController?.detach()
     overlayController = null
     return super.onUnbind(intent)
@@ -55,6 +60,7 @@ class DynamicAccessibilityService : AccessibilityService() {
 
   override fun onDestroy() {
     _isConnected.value = false
+    engine.stopSystemEventMonitoring()
     overlayController?.detach()
     overlayController = null
     super.onDestroy()

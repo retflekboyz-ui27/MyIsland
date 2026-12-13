@@ -1,5 +1,6 @@
 package com.example.core.model
 
+import android.app.PendingIntent
 import android.graphics.Bitmap
 
 data class LyricLine(
@@ -28,6 +29,7 @@ data class MediaPlaybackState(
   val hasSkipNext: Boolean = true,
   val lyricsText: String? = null,
   val lyricsLines: List<LyricLine> = emptyList(),
+  val contentIntent: PendingIntent? = null,
   val isSimulation: Boolean = false,
 ) {
   val hasLyrics: Boolean

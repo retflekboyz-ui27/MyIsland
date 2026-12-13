@@ -8,15 +8,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -380,6 +388,92 @@ fun IdleModeEditor(
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+fun SystemEventsEditor(
+  settings: IslandSettings,
+  onUpdate: ((IslandSettings) -> IslandSettings) -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    SettingsSectionHeader("Notifikasi Sistem & Animasi Kapsul")
+    GroupedSettingsCard {
+      SettingToggleRow(
+        icon = Icons.Rounded.NotificationsActive,
+        title = "Aktifkan event sistem di Island",
+        subtitle = "Menampilkan kapsul animasi untuk charging, buka kunci, Wi-Fi, hotspot, DND, & mode pesawat",
+        checked = settings.systemEventsEnabled,
+        onCheckedChange = { on -> onUpdate { it.copy(systemEventsEnabled = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.Animation,
+        title = "Animasi buka kapsul otomatis",
+        subtitle = "Saat aktif, kapsul event sistem langsung terbuka dengan efek Liquid Morph",
+        checked = settings.systemEventAutoExpand,
+        onCheckedChange = { on -> onUpdate { it.copy(systemEventAutoExpand = on) } },
+      )
+      GroupDivider()
+      SettingChipSelectorRow(
+        title = "Durasi tampil event sistem",
+        options = listOf(2 to "2 dtk", 3 to "3 dtk", 4 to "4 dtk", 6 to "6 dtk"),
+        selected = settings.systemEventDurationSeconds,
+        onSelect = { sec -> onUpdate { it.copy(systemEventDurationSeconds = sec) } },
+      )
+    }
+
+    SettingsSectionHeader("Pilih Event yang Ditampilkan")
+    GroupedSettingsCard {
+      SettingToggleRow(
+        icon = Icons.Rounded.BatteryChargingFull,
+        title = "Charging (Pengisian Daya)",
+        checked = settings.sysEventCharging,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventCharging = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.LockOpen,
+        title = "Buka Layar Kunci (Unlock)",
+        checked = settings.sysEventUnlock,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventUnlock = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.Wifi,
+        title = "Wi-Fi Aktif / Mati",
+        checked = settings.sysEventWifi,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventWifi = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.WifiTethering,
+        title = "Hotspot Pribadi",
+        checked = settings.sysEventHotspot,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventHotspot = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.DoNotDisturbOn,
+        title = "Jangan Ganggu (DND)",
+        checked = settings.sysEventDnd,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventDnd = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.AirplanemodeActive,
+        title = "Mode Pesawat (Flight Mode)",
+        checked = settings.sysEventAirplane,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventAirplane = on) } },
+      )
+      GroupDivider()
+      SettingToggleRow(
+        icon = Icons.Rounded.NotificationsOff,
+        title = "Mode Senyap / Getar / Suara",
+        checked = settings.sysEventRinger,
+        onCheckedChange = { on -> onUpdate { it.copy(sysEventRinger = on) } },
+      )
     }
   }
 }

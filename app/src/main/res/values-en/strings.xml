@@ -112,6 +112,7 @@
     <string name="preview_fill_slot">Fill Slot</string>
     <string name="preview_empty">Empty</string>
     <string name="preview_quick_combos">Quick Combinations</string>
+    <string name="preview_system_events">System Event Simulation</string>
     <string name="preview_autoplay">Auto-play</string>
 
     <!-- Customize Tab -->
@@ -128,6 +129,7 @@
     <string name="cust_apps">Per-App Notifications</string>
     <string name="cust_music">Music &amp; Equalizer</string>
     <string name="cust_idle">Idle Mode</string>
+    <string name="cust_system_events">System Events</string>
 
     <!-- Settings Tab -->
     <string name="dashboard_title">Access &amp; Permissions</string>

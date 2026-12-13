@@ -27,6 +27,7 @@ class DynamicNotificationListenerService : NotificationListenerService() {
       }
     }
     syncActiveNotifications()
+    engine.refreshMediaSessions()
   }
 
   override fun onListenerDisconnected() {

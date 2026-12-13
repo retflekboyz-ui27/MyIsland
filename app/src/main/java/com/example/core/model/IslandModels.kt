@@ -54,12 +54,36 @@ data class IslandNotification(
   val progressPercent: Int? = null,
 )
 
+enum class SystemEventType {
+  CHARGING,
+  UNLOCK,
+  WIFI,
+  HOTSPOT,
+  DND,
+  AIRPLANE,
+  RINGER,
+}
+
+data class SystemIslandEvent(
+  val id: String,
+  val type: SystemEventType,
+  val title: String,
+  val subtitle: String,
+  val badgeText: String,
+  val isActiveState: Boolean = true,
+  val accentColorArgb: Long = 0xFF30D158L,
+  val progressPercent: Int? = null,
+  val timestampMs: Long = System.currentTimeMillis(),
+)
+
 data class IslandSlotState(
   val left: IslandNotification? = null,
   val center: IslandNotification? = null,
   val right: IslandNotification? = null,
   val expandedSlot: SlotKey? = null,
   val isIdleWidgetExpanded: Boolean = false,
+  val systemEvent: SystemIslandEvent? = null,
+  val isSystemEventExpanded: Boolean = false,
   val activeMedia: MediaPlaybackState? = null,
   val mediaSlotKey: SlotKey? = null,
   val historyItems: List<IslandNotification> = emptyList(),
@@ -72,7 +96,7 @@ data class IslandSlotState(
     }
 
   val hasAnySlot: Boolean
-    get() = left != null || center != null || right != null
+    get() = left != null || center != null || right != null || systemEvent != null
 
   val expandedItem: IslandNotification?
     get() = expandedSlot?.let { itemAt(it) }

@@ -111,24 +111,24 @@ fun Modifier.liquidGlassPanel(
     if (forceSolid) {
       Modifier.background(Color(0xFF0D0D10), shape)
     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && overrideGradientColors == null) {
-      // Android 13+: AGSL RuntimeShader refraction + angled specular reflection
+      // Android 13+: Cached AGSL RuntimeShader refraction + angled specular reflection
       val angleRad = Math.toRadians(settings.panelReflectionAngleDeg.toDouble()).toFloat()
+      val cachedShader = remember { RuntimeShader(LIQUID_GLASS_AGSL) }
       Modifier.drawWithCache {
-        val shader = RuntimeShader(LIQUID_GLASS_AGSL)
-        shader.setFloatUniform("uSize", size.width, size.height)
-        shader.setFloatUniform(
+        cachedShader.setFloatUniform("uSize", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+        cachedShader.setFloatUniform(
           "uTintColor",
           tintColor.red,
           tintColor.green,
           tintColor.blue,
           baseAlpha,
         )
-        shader.setFloatUniform("uAngleRad", angleRad)
-        shader.setFloatUniform("uRefraction", if (settings.panelRefractionEnabled) 1f else 0f)
-        shader.setFloatUniform("uReflection", if (settings.panelReflectionEnabled) 1f else 0f)
-        shader.setFloatUniform("uSaturation", settings.panelSaturationPercent / 100f)
+        cachedShader.setFloatUniform("uAngleRad", angleRad)
+        cachedShader.setFloatUniform("uRefraction", if (settings.panelRefractionEnabled) 1f else 0f)
+        cachedShader.setFloatUniform("uReflection", if (settings.panelReflectionEnabled) 1f else 0f)
+        cachedShader.setFloatUniform("uSaturation", settings.panelSaturationPercent / 100f)
 
-        val shaderBrush = androidx.compose.ui.graphics.ShaderBrush(shader)
+        val shaderBrush = androidx.compose.ui.graphics.ShaderBrush(cachedShader)
         onDrawBehind {
           drawRect(
             brush =

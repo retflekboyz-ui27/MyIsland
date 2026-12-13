@@ -9,6 +9,8 @@ import com.example.core.model.MediaPlaybackState
 import com.example.core.model.NotificationActionSpec
 import com.example.core.model.NotificationCategory
 import com.example.core.model.SlotKey
+import com.example.core.model.SystemEventType
+import com.example.core.model.SystemIslandEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,8 @@ data class SimulatorUiState(
   val mediaPosMs: Long = 80_000L,
   val autoPlay: Boolean = false,
   val slotState: IslandSlotState = IslandSlotState(),
+  val systemEvent: SystemIslandEvent? = null,
+  val isSystemEventExpanded: Boolean = false,
   val statusCaption: String = "",
 )
 
@@ -72,6 +76,7 @@ class SimulatorViewModel : ViewModel() {
   val uiState: StateFlow<SimulatorUiState> = _uiState.asStateFlow()
 
   private var autoPlayJob: Job? = null
+  private var simSysEventJob: Job? = null
 
   init {
     rebuildSlotState()
@@ -233,6 +238,110 @@ class SimulatorViewModel : ViewModel() {
     rebuildSlotState()
   }
 
+  fun triggerSystemEvent(type: SystemEventType, autoExpand: Boolean = true, durationSeconds: Int = 3) {
+    stopAutoPlay()
+    val sample =
+      when (type) {
+        SystemEventType.CHARGING ->
+          SystemIslandEvent(
+            id = "sim_charge_${System.currentTimeMillis()}",
+            type = SystemEventType.CHARGING,
+            title = "Mengisi Daya",
+            subtitle = "Pengisian Cepat 45W",
+            badgeText = "85%",
+            isActiveState = true,
+            accentColorArgb = 0xFF30D158L,
+            progressPercent = 85,
+          )
+        SystemEventType.UNLOCK ->
+          SystemIslandEvent(
+            id = "sim_unlock_${System.currentTimeMillis()}",
+            type = SystemEventType.UNLOCK,
+            title = "Layar Terbuka",
+            subtitle = "Keamanan perangkat terverifikasi",
+            badgeText = "Terbuka",
+            isActiveState = true,
+            accentColorArgb = 0xFF30D158L,
+          )
+        SystemEventType.WIFI ->
+          SystemIslandEvent(
+            id = "sim_wifi_${System.currentTimeMillis()}",
+            type = SystemEventType.WIFI,
+            title = "Wi-Fi",
+            subtitle = "Jaringan nirkabel aktif",
+            badgeText = "Aktif",
+            isActiveState = true,
+            accentColorArgb = 0xFF0A84FFL,
+          )
+        SystemEventType.HOTSPOT ->
+          SystemIslandEvent(
+            id = "sim_hotspot_${System.currentTimeMillis()}",
+            type = SystemEventType.HOTSPOT,
+            title = "Hotspot Pribadi",
+            subtitle = "Berbagi koneksi aktif",
+            badgeText = "Aktif",
+            isActiveState = true,
+            accentColorArgb = 0xFF30D158L,
+          )
+        SystemEventType.DND ->
+          SystemIslandEvent(
+            id = "sim_dnd_${System.currentTimeMillis()}",
+            type = SystemEventType.DND,
+            title = "Jangan Ganggu",
+            subtitle = "Notifikasi hening aktif",
+            badgeText = "Aktif",
+            isActiveState = true,
+            accentColorArgb = 0xFF8E7CFFL,
+          )
+        SystemEventType.AIRPLANE ->
+          SystemIslandEvent(
+            id = "sim_airplane_${System.currentTimeMillis()}",
+            type = SystemEventType.AIRPLANE,
+            title = "Mode Pesawat",
+            subtitle = "Semua koneksi radio nonaktif",
+            badgeText = "Aktif",
+            isActiveState = true,
+            accentColorArgb = 0xFFFF9F0AL,
+          )
+        SystemEventType.RINGER ->
+          SystemIslandEvent(
+            id = "sim_ringer_${System.currentTimeMillis()}",
+            type = SystemEventType.RINGER,
+            title = "Mode Dering",
+            subtitle = "Semua nada dering dibisukan",
+            badgeText = "Senyap",
+            isActiveState = true,
+            accentColorArgb = 0xFFFF453AL,
+          )
+      }
+    _uiState.update {
+      it.copy(
+        systemEvent = sample,
+        isSystemEventExpanded = autoExpand,
+        mode = if (it.mode == IslandDisplayMode.EXPANDED) IslandDisplayMode.CAPSULE else it.mode,
+      )
+    }
+    rebuildSlotState()
+    simSysEventJob?.cancel()
+    simSysEventJob =
+      viewModelScope.launch {
+        delay(durationSeconds.coerceIn(2, 8) * 1000L)
+        dismissSystemEventFromIsland()
+      }
+  }
+
+  fun openSystemEventFromIsland() {
+    if (_uiState.value.systemEvent == null) return
+    _uiState.update { it.copy(isSystemEventExpanded = true) }
+    rebuildSlotState()
+  }
+
+  fun dismissSystemEventFromIsland() {
+    simSysEventJob?.cancel()
+    _uiState.update { it.copy(systemEvent = null, isSystemEventExpanded = false) }
+    rebuildSlotState()
+  }
+
   fun toggleAutoPlay(enabled: Boolean) {
     if (!enabled) {
       stopAutoPlay()
@@ -326,11 +435,12 @@ class SimulatorViewModel : ViewModel() {
         if (cur.mode == IslandDisplayMode.EXPANDED) cur.selectedSlot else null
 
       val caption =
-        when (cur.mode) {
-          IslandDisplayMode.IDLE -> "Idle"
-          IslandDisplayMode.EXPANDED ->
+        when {
+          cur.systemEvent != null -> "${cur.systemEvent.title} · ${cur.systemEvent.badgeText}"
+          cur.mode == IslandDisplayMode.IDLE -> "Idle"
+          cur.mode == IslandDisplayMode.EXPANDED ->
             "${resolve(idAt(cur, cur.selectedSlot))?.title ?: "-"} · Panel"
-          IslandDisplayMode.CAPSULE ->
+          else ->
             "${left?.appName ?: "—"} · ${center?.appName ?: "—"} · ${right?.appName ?: "—"}"
         }
 
@@ -341,6 +451,8 @@ class SimulatorViewModel : ViewModel() {
             center = center,
             right = right,
             expandedSlot = expandedSlot,
+            systemEvent = cur.systemEvent,
+            isSystemEventExpanded = cur.isSystemEventExpanded,
             activeMedia = mediaObj,
             mediaSlotKey = mediaSlot,
           ),

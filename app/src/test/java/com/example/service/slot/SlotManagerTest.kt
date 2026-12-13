@@ -175,4 +175,35 @@ class SlotManagerTest {
     assertEquals(com.example.core.model.IslandStyleMode.ONE_UI, oneUi.islandStyleMode)
     assertEquals(com.example.core.model.IslandFontFamily.INTER, oneUi.islandFontFamily)
   }
+
+  @Test
+  fun `system event triggers auto-expand, closes cleanly, and clears on dismiss`() {
+    val manager = SlotManager()
+    val event =
+      com.example.core.model.SystemIslandEvent(
+        id = "sys_charge_1",
+        type = com.example.core.model.SystemEventType.CHARGING,
+        title = "Mengisi Daya",
+        subtitle = "Pengisian Cepat",
+        badgeText = "85%",
+        progressPercent = 85,
+      )
+
+    manager.onSystemEvent(event, autoExpand = true)
+    assertEquals("sys_charge_1", manager.slotState.value.systemEvent?.id)
+    assertEquals(true, manager.slotState.value.isSystemEventExpanded)
+    assertEquals(true, manager.slotState.value.hasAnySlot)
+
+    manager.closeExpanded()
+    assertEquals(false, manager.slotState.value.isSystemEventExpanded)
+    assertEquals("sys_charge_1", manager.slotState.value.systemEvent?.id)
+
+    manager.openSystemEvent()
+    assertEquals(true, manager.slotState.value.isSystemEventExpanded)
+
+    manager.dismissSystemEvent()
+    assertNull(manager.slotState.value.systemEvent)
+    assertEquals(false, manager.slotState.value.isSystemEventExpanded)
+    assertEquals(false, manager.slotState.value.hasAnySlot)
+  }
 }

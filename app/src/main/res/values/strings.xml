@@ -112,6 +112,7 @@
     <string name="preview_fill_slot">Isi Slot</string>
     <string name="preview_empty">Kosong</string>
     <string name="preview_quick_combos">Kombinasi Cepat</string>
+    <string name="preview_system_events">Simulasi Notifikasi Sistem</string>
     <string name="preview_autoplay">Putar Otomatis</string>
 
     <!-- Customize Tab -->
@@ -128,6 +129,7 @@
     <string name="cust_apps">Notifikasi per Aplikasi</string>
     <string name="cust_music">Musik &amp; Equalizer</string>
     <string name="cust_idle">Idle Mode</string>
+    <string name="cust_system_events">Notifikasi Sistem</string>
 
     <!-- Settings Tab -->
     <string name="dashboard_title">Akses &amp; Izin</string>

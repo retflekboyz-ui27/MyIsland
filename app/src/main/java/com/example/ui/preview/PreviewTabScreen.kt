@@ -52,6 +52,7 @@ import com.example.core.model.IslandDisplayMode
 import com.example.core.model.IslandSettings
 import com.example.core.model.NotificationCategory
 import com.example.core.model.SlotKey
+import com.example.core.model.SystemEventType
 import com.example.ui.components.GroupedSettingsCard
 import com.example.ui.island.IslandHost
 import java.text.SimpleDateFormat
@@ -92,6 +93,8 @@ fun PreviewTabScreen(
       onDismissSlot = viewModel::dismissSlot,
       onSwitchNextSlot = viewModel::switchNextSlotFromIsland,
       onIdleWidgetClick = viewModel::openIdleWidgetFromIsland,
+      onSystemEventClick = viewModel::openSystemEventFromIsland,
+      onDismissSystemEvent = viewModel::dismissSystemEventFromIsland,
       onToggleMute = viewModel::toggleMuteForSlot,
       onPlayPauseMedia = viewModel::toggleSimPlayPause,
       onSeekMedia = viewModel::seekSimMedia,
@@ -222,6 +225,42 @@ fun PreviewTabScreen(
           }
         }
 
+        // System Event Triggers
+        Text(
+          text = stringResource(R.string.preview_system_events),
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          val sysOptions =
+            listOf(
+              SystemEventType.CHARGING to "Charging",
+              SystemEventType.UNLOCK to "Unlock",
+              SystemEventType.WIFI to "Wi-Fi",
+              SystemEventType.HOTSPOT to "Hotspot",
+              SystemEventType.DND to "DND",
+              SystemEventType.AIRPLANE to "Flight Mode",
+              SystemEventType.RINGER to "Silent",
+            )
+          sysOptions.forEach { (type, label) ->
+            SimChip(
+              label = label,
+              selected = simState.systemEvent?.type == type,
+              onClick = {
+                viewModel.triggerSystemEvent(
+                  type = type,
+                  autoExpand = settings.systemEventAutoExpand,
+                  durationSeconds = settings.systemEventDurationSeconds,
+                )
+              },
+              modifier = Modifier.testTag("sim_sys_${type.name.lowercase()}"),
+            )
+          }
+        }
+
         // Auto-play Switch
         Row(
           modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -271,6 +310,8 @@ private fun PhonePreviewFrame(
   onDismissSlot: (SlotKey) -> Unit,
   onSwitchNextSlot: () -> Unit,
   onIdleWidgetClick: () -> Unit,
+  onSystemEventClick: () -> Unit,
+  onDismissSystemEvent: () -> Unit,
   onToggleMute: (SlotKey) -> Unit,
   onPlayPauseMedia: () -> Unit,
   onSeekMedia: (Long) -> Unit,
@@ -409,7 +450,11 @@ private fun PhonePreviewFrame(
         onDismissSlot = onDismissSlot,
         onSwitchNextSlot = onSwitchNextSlot,
         onIdleWidgetClick = onIdleWidgetClick,
+        onSystemEventClick = onSystemEventClick,
+        onSystemEventAction = { onDismissSystemEvent() },
+        onDismissSystemEvent = onDismissSystemEvent,
         onOpenApp = { onCloseExpanded() },
+        onOpenMediaApp = { onCloseExpanded() },
         onSendReply = { _, _ -> onDismissSlot(simState.selectedSlot) },
         onMarkAsRead = { onDismissSlot(simState.selectedSlot) },
         onMute = { _, _, _ -> onToggleMute(simState.selectedSlot) },
@@ -421,7 +466,10 @@ private fun PhonePreviewFrame(
         onOpenOutputSwitcher = {},
         onInputFocusChanged = {},
         topBasePadding = 8.dp,
-        showOutsideScrim = simState.mode == IslandDisplayMode.EXPANDED || simState.slotState.isIdleWidgetExpanded,
+        showOutsideScrim =
+          simState.mode == IslandDisplayMode.EXPANDED ||
+            simState.slotState.isIdleWidgetExpanded ||
+            simState.isSystemEventExpanded,
       )
     }
   }

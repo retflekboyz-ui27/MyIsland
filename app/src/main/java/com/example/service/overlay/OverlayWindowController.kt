@@ -5,6 +5,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
@@ -48,6 +49,18 @@ class OverlayWindowController(
   private val inputFocusRequestedFlow = MutableStateFlow(false)
 
   private var isAttached = false
+  private var lastLayoutSignature: LayoutSignature? = null
+
+  private data class LayoutSignature(
+    val visible: Boolean,
+    val touchable: Boolean,
+    val focusableForInput: Boolean,
+    val fullscreenScrim: Boolean,
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int,
+  )
 
   fun attach() {
     if (isAttached) return
@@ -62,7 +75,7 @@ class OverlayWindowController(
           val st = engine.slotState.value
           if (event.keyCode == KeyEvent.KEYCODE_BACK &&
             event.action == KeyEvent.ACTION_UP &&
-            (st.expandedSlot != null || st.isIdleWidgetExpanded)
+            (st.expandedSlot != null || st.isIdleWidgetExpanded || st.isSystemEventExpanded)
           ) {
             inputFocusRequestedFlow.value = false
             engine.closeExpanded()
@@ -70,6 +83,8 @@ class OverlayWindowController(
           }
           return super.dispatchKeyEvent(event)
         }
+      }.apply {
+        visibility = View.GONE
       }
 
     rootContainer.setViewTreeLifecycleOwner(owner)
@@ -87,9 +102,12 @@ class OverlayWindowController(
           val accessibility by engine.accessibilityState.collectAsStateWithLifecycle()
           val hiddenByFullscreen by fullscreenHiddenFlow.collectAsStateWithLifecycle()
 
-          val isExpanded = slotState.expandedSlot != null || slotState.isIdleWidgetExpanded
+          val isUserExpanded = slotState.expandedSlot != null || slotState.isIdleWidgetExpanded
+          val isAnyExpanded = isUserExpanded || slotState.isSystemEventExpanded
+          val shouldRenderHost =
+            !hiddenByFullscreen && (slotState.hasAnySlot || settings.idleMode != IdleMode.HIDDEN || isAnyExpanded)
 
-          if (!hiddenByFullscreen) {
+          if (shouldRenderHost) {
             DynamicMotionTheme(themeMode = settings.themeMode) {
               IslandHost(
                 slotState = slotState,
@@ -104,7 +122,11 @@ class OverlayWindowController(
                 onDismissSlot = engine::dismissSlot,
                 onSwitchNextSlot = engine::switchToNextSlot,
                 onIdleWidgetClick = engine::onIdleWidgetClick,
+                onSystemEventClick = engine::openSystemEventPanel,
+                onSystemEventAction = engine::openSystemEventAction,
+                onDismissSystemEvent = engine::dismissSystemEvent,
                 onOpenApp = engine::openNotificationApp,
+                onOpenMediaApp = engine::openMediaApp,
                 onSendReply = engine::sendReply,
                 onMarkAsRead = engine::markAsRead,
                 onMute = engine::mute,
@@ -116,14 +138,14 @@ class OverlayWindowController(
                 onOpenOutputSwitcher = engine::openAudioOutputSwitcher,
                 onInputFocusChanged = { focused -> inputFocusRequestedFlow.value = focused },
                 topBasePadding =
-                  if (isExpanded) {
+                  if (isUserExpanded) {
                     Dp(((cutoutMetrics.statusBarHeightDp - settings.capsuleHeightDp) / 2f).coerceAtLeast(6f))
                   } else {
                     Dp(0f)
                   },
-                showOutsideScrim = isExpanded,
-                fillScreen = isExpanded,
-                applyCapsuleOffsetsInCompose = isExpanded,
+                showOutsideScrim = isUserExpanded,
+                fillScreen = isUserExpanded,
+                applyCapsuleOffsetsInCompose = isUserExpanded,
               )
             }
           }
@@ -135,14 +157,15 @@ class OverlayWindowController(
 
     val initialParams =
       buildLayoutParams(
-        expanded = false,
+        fullscreenScrim = false,
         focusableForInput = false,
         visible = false,
         touchable = false,
         settings = engine.latestSettings,
       )
     runCatching {
-      windowManager.addView(rootContainer, initialParams)
+      windowManager.addView(rootContainer, initialParams.first)
+      lastLayoutSignature = initialParams.second
       isAttached = true
     }
 
@@ -153,17 +176,28 @@ class OverlayWindowController(
         fullscreenHiddenFlow,
         inputFocusRequestedFlow,
       ) { state, settings, hiddenFullscreen, inputFocused ->
-        val expanded = state.expandedSlot != null || state.isIdleWidgetExpanded
-        val shouldShow = state.hasAnySlot || settings.idleMode != IdleMode.HIDDEN
+        val userExpanded = state.expandedSlot != null || state.isIdleWidgetExpanded
+        val anyExpanded = userExpanded || state.isSystemEventExpanded
+        val shouldShow = state.hasAnySlot || anyExpanded || settings.idleMode != IdleMode.HIDDEN
         val touchable =
-          expanded || state.hasAnySlot || settings.idleMode == IdleMode.WIDGET_CAPSULE
-        WindowUpdateSpec(expanded, shouldShow, hiddenFullscreen, inputFocused, touchable, settings)
+          anyExpanded || state.hasAnySlot || settings.idleMode == IdleMode.WIDGET_CAPSULE
+        WindowUpdateSpec(
+          fullscreenScrim = userExpanded,
+          shouldShow = shouldShow,
+          hiddenFullscreen = hiddenFullscreen,
+          inputFocused = inputFocused,
+          touchable = touchable,
+          settings = settings,
+        )
       }.collectLatest { spec ->
         cutoutMetrics = DisplayCutoutHelper.inspect(serviceContext, spec.settings.cutoutWidthDp)
         val visible = spec.shouldShow && !spec.hiddenFullscreen
+        if (!spec.fullscreenScrim && inputFocusRequestedFlow.value) {
+          inputFocusRequestedFlow.value = false
+        }
         updateWindowLayout(
-          expanded = spec.expanded,
-          focusableForInput = spec.expanded && spec.inputFocused,
+          fullscreenScrim = spec.fullscreenScrim,
+          focusableForInput = spec.fullscreenScrim && spec.inputFocused,
           visible = visible,
           touchable = visible && spec.touchable,
           settings = spec.settings,
@@ -185,12 +219,13 @@ class OverlayWindowController(
     }
     isAttached = false
     containerView = null
+    lastLayoutSignature = null
     lifecycleOwner?.onDestroy()
     lifecycleOwner = null
   }
 
   private fun updateWindowLayout(
-    expanded: Boolean,
+    fullscreenScrim: Boolean,
     focusableForInput: Boolean,
     visible: Boolean,
     touchable: Boolean,
@@ -198,17 +233,25 @@ class OverlayWindowController(
   ) {
     val view = containerView ?: return
     if (!isAttached) return
-    val params = buildLayoutParams(expanded, focusableForInput, visible, touchable, settings)
-    runCatching { windowManager.updateViewLayout(view, params) }
+    val (params, signature) =
+      buildLayoutParams(fullscreenScrim, focusableForInput, visible, touchable, settings)
+    val targetVisibility = if (visible) View.VISIBLE else View.GONE
+    if (view.visibility != targetVisibility) {
+      view.visibility = targetVisibility
+    }
+    if (signature != lastLayoutSignature) {
+      lastLayoutSignature = signature
+      runCatching { windowManager.updateViewLayout(view, params) }
+    }
   }
 
   private fun buildLayoutParams(
-    expanded: Boolean,
+    fullscreenScrim: Boolean,
     focusableForInput: Boolean,
     visible: Boolean,
     touchable: Boolean,
     settings: IslandSettings,
-  ): WindowManager.LayoutParams {
+  ): Pair<WindowManager.LayoutParams, LayoutSignature> {
     val density = serviceContext.resources.displayMetrics.density.coerceAtLeast(1f)
     val baseFlags =
       WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -221,29 +264,18 @@ class OverlayWindowController(
           baseFlags or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        expanded && focusableForInput -> baseFlags
+        fullscreenScrim && focusableForInput -> baseFlags
         else -> baseFlags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-      }
-
-    val blurFlag =
-      if (expanded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        !settings.forceHighContrastSolid &&
-        settings.panelBlurRadiusDp > 0f &&
-        windowManager.isCrossWindowBlurEnabled
-      ) {
-        WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-      } else {
-        0
       }
 
     val width =
       if (!visible) 0
-      else if (expanded) WindowManager.LayoutParams.MATCH_PARENT
+      else if (fullscreenScrim) WindowManager.LayoutParams.MATCH_PARENT
       else WindowManager.LayoutParams.WRAP_CONTENT
 
     val height =
       if (!visible) 0
-      else if (expanded) WindowManager.LayoutParams.MATCH_PARENT
+      else if (fullscreenScrim) WindowManager.LayoutParams.MATCH_PARENT
       else WindowManager.LayoutParams.WRAP_CONTENT
 
     val collapsedTopDp =
@@ -251,40 +283,52 @@ class OverlayWindowController(
         settings.capsuleStatusBarOffsetDp +
         settings.offsetYDp
 
-    return WindowManager.LayoutParams(
-      width,
-      height,
-      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-      touchAndFocusFlags or blurFlag,
-      PixelFormat.TRANSLUCENT,
-    ).apply {
-      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-      if (expanded || !visible) {
-        x = 0
-        y = 0
-      } else {
-        // Strictly constrain collapsed capsule window to the centered capsule bounds below the top bezel
-        // so Control Center & Notification Shade pull-down gestures on left/right/top edge are NEVER blocked.
-        x = ((cutoutMetrics.cutoutCenterOffsetXDp + settings.offsetXDp) * density).toInt()
-        y = (collapsedTopDp.coerceAtLeast(4f) * density).toInt()
+    val targetX =
+      if (fullscreenScrim) 0
+      else ((cutoutMetrics.cutoutCenterOffsetXDp + settings.offsetXDp) * density).toInt()
+
+    val targetY =
+      if (fullscreenScrim) 0
+      else (collapsedTopDp.coerceAtLeast(4f) * density).toInt()
+
+    val params =
+      WindowManager.LayoutParams(
+        width,
+        height,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        touchAndFocusFlags,
+        PixelFormat.TRANSLUCENT,
+      ).apply {
+        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        x = targetX
+        y = targetY
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          layoutInDisplayCutoutMode =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+              WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+              WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
       }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        layoutInDisplayCutoutMode =
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-          } else {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-          }
-      }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (blurFlag != 0)) {
-        blurBehindRadius = (settings.panelBlurRadiusDp * density * 0.45f).toInt().coerceIn(0, 60)
-      }
-      softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-    }
+
+    val signature =
+      LayoutSignature(
+        visible = visible,
+        touchable = touchable,
+        focusableForInput = focusableForInput,
+        fullscreenScrim = fullscreenScrim,
+        x = targetX,
+        y = targetY,
+        width = width,
+        height = height,
+      )
+    return params to signature
   }
 
   private data class WindowUpdateSpec(
-    val expanded: Boolean,
+    val fullscreenScrim: Boolean,
     val shouldShow: Boolean,
     val hiddenFullscreen: Boolean,
     val inputFocused: Boolean,

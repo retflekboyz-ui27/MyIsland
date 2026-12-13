@@ -1,6 +1,8 @@
 package com.example.service.slot
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import com.example.core.accessibility.AccessibilitySettingsObserver
 import com.example.core.accessibility.SystemAccessibilityState
@@ -16,13 +18,17 @@ import com.example.core.model.MuteTarget
 import com.example.core.model.NotificationActionSpec
 import com.example.core.model.SlotKey
 import com.example.core.model.SuppressMode
+import com.example.core.model.SystemEventType
+import com.example.core.model.SystemIslandEvent
 import com.example.core.permissions.PermissionChecker
 import com.example.service.notification.ActiveMediaRepository
 import com.example.service.notification.AudioOutputHelper
 import com.example.service.notification.NotificationActionExecutor
 import com.example.service.notification.NotificationParser
+import com.example.service.overlay.SystemEventMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +54,14 @@ class DynamicIslandEngine private constructor(context: Context) {
     private set
 
   private var suppressListenerHook: ((String, SuppressMode) -> Unit)? = null
+  private var systemEventDismissJob: Job? = null
+
+  private val systemEventMonitor =
+    SystemEventMonitor(
+      context = appContext,
+      getSettings = { latestSettings },
+      onEvent = { event -> triggerSystemEvent(event) },
+    )
 
   init {
     accessibilityObserver.start()
@@ -86,12 +100,68 @@ class DynamicIslandEngine private constructor(context: Context) {
     mediaRepository.startListening()
   }
 
+  fun refreshMediaSessions() {
+    mediaRepository.refreshSessions()
+  }
+
   fun stopMediaSessionTracking() {
     mediaRepository.stopListening()
   }
 
+  fun startSystemEventMonitoring() {
+    systemEventMonitor.start()
+  }
+
+  fun stopSystemEventMonitoring() {
+    systemEventDismissJob?.cancel()
+    systemEventMonitor.stop()
+  }
+
+  fun triggerSystemEvent(event: SystemIslandEvent) {
+    if (!latestSettings.systemEventsEnabled) return
+    NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
+    slotManager.onSystemEvent(event, autoExpand = latestSettings.systemEventAutoExpand)
+    systemEventDismissJob?.cancel()
+    val durationMs = (latestSettings.systemEventDurationSeconds.coerceIn(2, 8) * 1000L)
+    systemEventDismissJob =
+      scope.launch {
+        delay(durationMs)
+        slotManager.dismissSystemEvent()
+      }
+  }
+
+  fun openSystemEventPanel() {
+    systemEventDismissJob?.cancel()
+    slotManager.openSystemEvent()
+    systemEventDismissJob =
+      scope.launch {
+        delay(5_000L)
+        slotManager.dismissSystemEvent()
+      }
+  }
+
+  fun dismissSystemEvent() {
+    systemEventDismissJob?.cancel()
+    slotManager.dismissSystemEvent()
+  }
+
+  fun openSystemEventAction(event: SystemIslandEvent) {
+    val action =
+      when (event.type) {
+        SystemEventType.WIFI, SystemEventType.HOTSPOT -> Settings.ACTION_WIFI_SETTINGS
+        SystemEventType.AIRPLANE -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
+        SystemEventType.DND, SystemEventType.RINGER -> Settings.ACTION_SOUND_SETTINGS
+        SystemEventType.CHARGING -> Intent.ACTION_POWER_USAGE_SUMMARY
+        SystemEventType.UNLOCK -> null
+      }
+    if (action != null) {
+      PermissionChecker.launchSafely(appContext, Intent(action))
+    }
+    dismissSystemEvent()
+  }
+
   fun onNotificationPosted(sbn: StatusBarNotification) {
-    mediaRepository.inspectMediaNotificationForLyrics(sbn)
+    mediaRepository.inspectMediaNotification(sbn)
     scope.launch {
       val settings = latestSettings
       val parsed =
@@ -114,6 +184,7 @@ class DynamicIslandEngine private constructor(context: Context) {
   }
 
   fun onNotificationRemoved(key: String) {
+    mediaRepository.onNotificationRemoved(key)
     slotManager.onNotificationRemoved(key)
   }
 
@@ -217,6 +288,18 @@ class DynamicIslandEngine private constructor(context: Context) {
 
   fun seekMedia(positionMs: Long) {
     mediaRepository.seekTo(positionMs)
+  }
+
+  fun openMediaApp() {
+    val media = slotState.value.activeMedia ?: return
+    NotificationActionExecutor.triggerHaptic(appContext, latestSettings.hapticsEnabled)
+    if (!NotificationActionExecutor.executeAction(appContext, media.contentIntent)) {
+      val launch = appContext.packageManager.getLaunchIntentForPackage(media.packageName)
+      if (launch != null) {
+        PermissionChecker.launchSafely(appContext, launch)
+      }
+    }
+    slotManager.closeExpanded()
   }
 
   fun openAudioOutputSwitcher() {

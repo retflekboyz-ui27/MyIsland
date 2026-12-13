@@ -229,6 +229,18 @@ data class IslandSettings(
   val followSystemReduceMotion: Boolean = true,
   val soundFeedbackEnabled: Boolean = false,
 
+  // System Events (Charging, Unlock, Wi-Fi, Hotspot, DND, Airplane, Ringer)
+  val systemEventsEnabled: Boolean = true,
+  val systemEventAutoExpand: Boolean = true,
+  val systemEventDurationSeconds: Int = 3,
+  val sysEventCharging: Boolean = true,
+  val sysEventUnlock: Boolean = true,
+  val sysEventWifi: Boolean = true,
+  val sysEventHotspot: Boolean = true,
+  val sysEventDnd: Boolean = true,
+  val sysEventAirplane: Boolean = true,
+  val sysEventRinger: Boolean = true,
+
   // Resilience
   val foregroundServiceEnabled: Boolean = false,
   val watchdogEnabled: Boolean = true,
