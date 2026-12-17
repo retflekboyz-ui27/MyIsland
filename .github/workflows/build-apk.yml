@@ -21,7 +21,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Runner GitHub sudah menyertakan Android SDK (ANDROID_HOME).
+      # android-actions/setup-android@v3 dihapus: gagal karena paket "tools" sudah tidak tersedia.
 
       - uses: gradle/actions/setup-gradle@v4
         with:
