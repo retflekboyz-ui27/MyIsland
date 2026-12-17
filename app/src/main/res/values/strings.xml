@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyIsland</string>
+    <string name="a11y_description">MyIsland memakai layanan ini hanya untuk menggambar dynamic island di atas status bar. Isi layar tidak dibaca dan tidak ada data yang dikirim keluar perangkat.</string>
+</resources>
