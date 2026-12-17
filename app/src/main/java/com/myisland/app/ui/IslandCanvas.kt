@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -173,14 +175,14 @@ fun IslandCanvas(
                     }
             )
             lay.blobs.forEachIndexed { i, b ->
-                key(i) { BlobContent(b, anims[i], cfg, dp, win.first * dp / 2f, showLens) }
+                key(i) { BlobContent(b, anims[i], cfg, dp, win.first * dp / 2f, showLens, model) }
             }
         }
     }
 }
 
 @Composable
-private fun BlobContent(b: Blob, a: BlobAnim, cfg: Cfg, dp: Float, cxPx: Float, showLens: Boolean) {
+private fun BlobContent(b: Blob, a: BlobAnim, cfg: Cfg, dp: Float, cxPx: Float, showLens: Boolean, model: IslandModel) {
     var shownRole by remember { mutableStateOf(Role.NONE) }
     var shownId by remember { mutableStateOf<String?>(null) }
     var lastEv by remember { mutableStateOf<IslandEvent?>(null) }
@@ -207,6 +209,10 @@ private fun BlobContent(b: Blob, a: BlobAnim, cfg: Cfg, dp: Float, cxPx: Float, 
                 val h = (a.h.value * dp).roundToInt().coerceAtLeast(1)
                 val p = m.measure(Constraints.fixed(w, h))
                 layout(w, h) { p.placeRelative(0, 0) }
+            }
+            // ketuk kapsul = buka panel notifikasi tersebut (panel sendiri ditangani gestur di PanelContent)
+            .pointerInput(b.role, ev?.id) {
+                if (b.role != Role.PANEL) detectTapGestures { ev?.let { model.openEvent(it.id) } }
             }
             .graphicsLayer {
                 val r = shapeRadius(shownRole, size.width, size.height, cfg, dp)
