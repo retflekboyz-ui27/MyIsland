@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.BatteryManager
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -80,6 +81,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,7 +123,8 @@ fun T(
     Text(
         text = text, color = color, fontSize = (size * c.textScale).sp, fontWeight = weight ?: c.fontWeight,
         maxLines = maxLines, overflow = TextOverflow.Ellipsis, letterSpacing = (-0.2).sp,
-        fontFeatureSettings = if (mono) "tnum" else null, textAlign = align, modifier = modifier
+        style = TextStyle(fontFeatureSettings = if (mono) "tnum" else null),
+        textAlign = align, modifier = modifier
     )
 }
 
